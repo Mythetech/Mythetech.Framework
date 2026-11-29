@@ -6,17 +6,21 @@
 {
     <MudTooltip Text="@Tooltip" Color="@TooltipColor" Placement="@TooltipPlacement">
         <MudIconButton Class="@Class" Color="@Color" OnClick="@OnClick" ChildContent="@ChildContent" Style="@Style"
-                       Icon="@Icon" Size="@Size" Disabled="@Disabled" Ripple="false" Variant="@Variant" />
+                       Icon="@Icon" Size="@Size" Disabled="@Disabled" Ripple="false" Variant="@Variant" UserAttributes="@_attributes" />
     </MudTooltip>
 }
 else
 {
     <MudIconButton Class="@Class" Color="@Color" OnClick="@OnClick" ChildContent="@ChildContent" Style="@Style" Icon="@Icon"
-                   Size="@Size" Ripple="false" Disabled="@Disabled" Variant="@Variant" />
+                   Size="@Size" Ripple="false" Disabled="@Disabled" Variant="@Variant" UserAttributes="@_attributes" />
 }
 
 
 @code {
+    private const string AriaLabel = "aria-label";
+
+    private Dictionary<string, object?> _attributes = new();
+
     [Parameter]
     public Color Color { get; set; }
 
@@ -52,4 +56,14 @@ else
 
     [Parameter]
     public bool Disabled { get; set; } = false;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        _attributes = new Dictionary<string, object?>(UserAttributes);
+
+        // An icon has no text, so the tooltip names the button unless the caller gives it a name.
+        if (!string.IsNullOrWhiteSpace(Tooltip) && !_attributes.Keys.Any(k => string.Equals(k, AriaLabel, StringComparison.OrdinalIgnoreCase)))
+            _attributes[AriaLabel] = Tooltip;
+    }
 }
