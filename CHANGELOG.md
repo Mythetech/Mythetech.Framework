@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.23.4] - 2026-11-28
+
+### Fixed
+
+- `MtNavLink` matches the current location as ASP.NET's `NavLink` does on .NET 10. A link with `NavLinkMatch.All` is active when the location has a query string or fragment, and a link with `NavLinkMatch.Prefix` is active below its path when the next character is `?` or `#` as well as `/`. Before, a query string or fragment always left the link inactive
+- `MtIconButton` passes attributes it doesn't declare, such as `aria-label` and `data-testid`, to its button. Before, it dropped them
+- An `MtIconButton` with a `Tooltip` and no `aria-label` uses the tooltip as its accessible name, so a screen reader announces it. Before, the button had no name
+
+### Notes
+
+- `Mythetech.Framework` moves to `0.23.4`. `Mythetech.Framework.Desktop` stays at `0.23.2`, `Mythetech.Framework.WebAssembly` at `0.23.1` and `Mythetech.Framework.AI.Generator` at `0.22.0`
+
 ## [0.23.3] - 2026-11-26
 
 ### Added
