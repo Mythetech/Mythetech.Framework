@@ -58,27 +58,52 @@ public partial class MtNavLink : MudComponentBase, IDisposable
         _hrefAbsolute = NavigationManager.ToAbsoluteUri(Href).AbsoluteUri;
     }
 
+    // Matches as ASP.NET's NavLink does on .NET 10, where an exact match ignores the query string and fragment.
     private bool IsActive()
     {
         if (_hrefAbsolute == null) return false;
 
         var currentUri = NavigationManager.Uri;
 
-        if (string.Equals(currentUri, _hrefAbsolute, StringComparison.OrdinalIgnoreCase))
+        if (EqualsExactlyOrWithTrailingSlash(currentUri, _hrefAbsolute))
             return true;
 
-        if (currentUri.Length == _hrefAbsolute.Length - 1
-            && _hrefAbsolute[^1] == '/'
-            && _hrefAbsolute.StartsWith(currentUri, StringComparison.OrdinalIgnoreCase))
+        if (Match == NavLinkMatch.Prefix)
+            return IsPrefixAtSeparator(currentUri, _hrefAbsolute);
+
+        var currentPath = WithoutQueryAndFragment(currentUri);
+        return EqualsExactlyOrWithTrailingSlash(currentPath, _hrefAbsolute)
+            || EqualsExactlyOrWithTrailingSlash(currentPath, WithoutQueryAndFragment(_hrefAbsolute));
+    }
+
+    private static bool EqualsExactlyOrWithTrailingSlash(string currentUri, string hrefAbsolute)
+    {
+        if (string.Equals(currentUri, hrefAbsolute, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        if (Match == NavLinkMatch.Prefix
-            && currentUri.Length > _hrefAbsolute.Length
-            && currentUri.StartsWith(_hrefAbsolute, StringComparison.OrdinalIgnoreCase)
-            && (_hrefAbsolute[^1] == '/' || currentUri[_hrefAbsolute.Length] == '/'))
-            return true;
+        return currentUri.Length == hrefAbsolute.Length - 1
+            && hrefAbsolute[^1] == '/'
+            && hrefAbsolute.StartsWith(currentUri, StringComparison.OrdinalIgnoreCase);
+    }
 
-        return false;
+    private static bool IsPrefixAtSeparator(string currentUri, string hrefAbsolute)
+    {
+        if (currentUri.Length <= hrefAbsolute.Length || !currentUri.StartsWith(hrefAbsolute, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return hrefAbsolute.Length == 0
+            || !IsUnreserved(hrefAbsolute[^1])
+            || !IsUnreserved(currentUri[hrefAbsolute.Length]);
+    }
+
+    // RFC 3986 unreserved characters, which never separate the parts of a URI.
+    private static bool IsUnreserved(char c) =>
+        char.IsLetterOrDigit(c) || c is '-' or '.' or '_' or '~';
+
+    private static string WithoutQueryAndFragment(string uri)
+    {
+        var end = uri.IndexOfAny(['?', '#']);
+        return end < 0 ? uri : uri[..end];
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
