@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.23.5] - 2026-11-29
+
+### Changed
+
+- `Mythetech.Framework.Desktop` moves to `Mythetech.Hermes` and `Mythetech.Hermes.Blazor` 1.5.0, from 1.4.8. See the Hermes changelog for the full list
+  - Hermes apps read their environment from `--environment` on the command line, then `DOTNET_ENVIRONMENT`. They always ran as Production before, so an app started with `DOTNET_ENVIRONMENT` set, as launch profiles usually do, now loads `appsettings.Development.json` and reports `IsDevelopment()`
+  - `ConfigureWindow` calls add up in order, so a later call overrides only the options it sets. Each call used to replace the one before it
+  - `UseProductionDefaults()` turns off dev tools and the context menu after all window configuration, wherever it is called
+  - Hermes's smoke mode types moved from `Hermes.Blazor.Diagnostics` to `Hermes.Diagnostics`, in the new `Mythetech.Hermes.Hosting` package that `Mythetech.Hermes.Blazor` depends on. Apps that register their own smoke checks or gates replace `using Hermes.Blazor.Diagnostics;` with `using Hermes.Diagnostics;`
+
+### Notes
+
+- Apps that reference `Mythetech.Hermes` or `Mythetech.Hermes.Blazor` directly must remove those references, or move them to at least 1.5.0. A lower direct version than the one `Mythetech.Framework.Desktop` depends on fails restore with NU1605 (package downgrade)
+- Only `Mythetech.Framework.Desktop` moves, to `0.23.3`. `Mythetech.Framework` stays at `0.23.4`, `Mythetech.Framework.WebAssembly` at `0.23.1` and `Mythetech.Framework.AI.Generator` at `0.22.0`
+
 ## [0.23.4] - 2026-11-28
 
 ### Fixed
