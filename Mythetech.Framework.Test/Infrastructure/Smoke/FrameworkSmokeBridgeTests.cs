@@ -1,4 +1,4 @@
-using Hermes.Blazor.Diagnostics;
+using Hermes.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Mythetech.Framework.Desktop.Smoke;
 using Mythetech.Framework.Infrastructure.Initialization;
