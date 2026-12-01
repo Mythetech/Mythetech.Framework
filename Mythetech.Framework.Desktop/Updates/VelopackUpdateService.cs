@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Mythetech.Framework.Desktop.Updates.Events;
 using Mythetech.Framework.Infrastructure.MessageBus;
 using Mythetech.Framework.Infrastructure.Settings;
+using Mythetech.Framework.Infrastructure.Smoke;
 using Velopack;
 
 namespace Mythetech.Framework.Desktop.Updates;
@@ -17,18 +18,21 @@ public class VelopackUpdateService : IUpdateService
     private readonly IMessageBus _messageBus;
     private readonly ISettingsProvider? _settingsProvider;
     private readonly ILogger<VelopackUpdateService> _logger;
+    private readonly ISmokeTestContext? _smokeTestContext;
     private UpdateManager? _updateManager;
 
     public VelopackUpdateService(
         IOptions<UpdateServiceOptions> options,
         IMessageBus messageBus,
         ILogger<VelopackUpdateService> logger,
-        ISettingsProvider? settingsProvider = null)
+        ISettingsProvider? settingsProvider = null,
+        ISmokeTestContext? smokeTestContext = null)
     {
         _options = options.Value;
         _messageBus = messageBus;
         _logger = logger;
         _settingsProvider = settingsProvider;
+        _smokeTestContext = smokeTestContext;
     }
 
     /// <inheritdoc />
@@ -138,6 +142,12 @@ public class VelopackUpdateService : IUpdateService
     /// <inheritdoc />
     public async Task CheckForUpdatesOnStartupAsync(CancellationToken cancellationToken = default)
     {
+        if (_smokeTestContext?.IsEnabled == true)
+        {
+            _logger.LogDebug("Startup update check skipped - smoke run");
+            return;
+        }
+
         if (!IsInstalled)
         {
             _logger.LogDebug("Startup update check skipped - app is not installed via Velopack");
@@ -165,14 +175,17 @@ public class VelopackUpdateService : IUpdateService
 
         await _messageBus.PublishAsync(new UpdateDownloadStarted(AvailableUpdate));
 
+        var progress = new UpdateProgressRelay(_messageBus, AvailableUpdate);
         try
         {
-            var manager = GetUpdateManager();
-
-            await manager.DownloadUpdatesAsync(veloUpdate, progress =>
+            try
             {
-                _ = _messageBus.PublishAsync(new UpdateDownloadProgress(AvailableUpdate, progress));
-            });
+                await GetUpdateManager().DownloadUpdatesAsync(veloUpdate, progress.Report);
+            }
+            finally
+            {
+                await progress.CompleteAsync();
+            }
 
             AvailableUpdate.IsDownloaded = true;
             _logger.LogInformation("Update downloaded: {Version}", AvailableUpdate.TargetVersion);
