@@ -90,6 +90,7 @@ public class SqliteQueueFactory : IQueueFactory
         }
     }
 
+    /// <inheritdoc />
     public async Task<IEnumerable<string>> GetQueueNamesAsync()
     {
         await EnsureInitializedAsync();

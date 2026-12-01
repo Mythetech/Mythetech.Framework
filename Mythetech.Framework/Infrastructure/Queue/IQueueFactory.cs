@@ -18,7 +18,18 @@ public interface IQueueFactory
     /// <summary>
     /// Get all queue names that have been created.
     /// </summary>
+    [Obsolete("Use GetQueueNamesAsync. The WebAssembly factory blocks on async to answer it.")]
     IEnumerable<string> GetQueueNames();
+
+    /// <summary>
+    /// Get all queue names that have been created.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation answers from <see cref="GetQueueNames"/>; factories backed by async storage override it.
+    /// </remarks>
+#pragma warning disable CS0618
+    Task<IEnumerable<string>> GetQueueNamesAsync() => Task.FromResult(GetQueueNames());
+#pragma warning restore CS0618
 
     /// <summary>
     /// Delete a queue and all its entries.
