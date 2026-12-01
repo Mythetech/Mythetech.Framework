@@ -10,12 +10,10 @@
 
     protected override async Task Consume(ShowDialog message, CancellationToken cancellationToken)
     {
-        var result = await DialogService.ShowAsync(
+        await DialogService.ShowAsync(
             message.Dialog,
             message.Title,
             message.Parameters ?? new DialogParameters(),
             message.Options ?? MythetechDialogs.CreateDefaultOptions());
-
-        await result.Result;
     }
 }
