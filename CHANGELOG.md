@@ -1,5 +1,63 @@
 # Changelog
 
+## [0.24.0] - 2026-11-30
+
+A baseline release for the apps to move to together. Apart from the package minimums under Notes, it is not breaking for an app on 0.23.x; apps on 0.21 or 0.22 should also read "Upgrading from 0.21 or 0.22" below.
+
+### Added
+
+- `AddRuntimeEnvironment(IHostEnvironment, Version?, string)` registers the desktop runtime environment under the host's environment name, so it agrees with Hermes, which reads `--environment` and then `DOTNET_ENVIRONMENT`. Pass `HermesBlazorAppBuilder.Environment`. The existing overloads are unchanged
+- `IQueueFactory.GetQueueNamesAsync()`. Its default implementation answers from `GetQueueNames()`, and the WebAssembly factory implements it without blocking
+
+### Changed
+
+- MudBlazor 9.14.0, from 9.11.0. It includes a fix for a focus loop in `MudMask` in Blazor Hybrid after the window loses focus
+- `VelopackUpdateService.CheckForUpdatesOnStartupAsync` doesn't check on a smoke run, so apps no longer need their own skip
+- Publishing `ShowDialog` returns once the dialog is shown. It used to hold the publisher, often a message consumer, until the dialog closed
+- `MtTextField` with `Clearable` keeps the clear button's place, hidden, while the field is empty, read-only or disabled, so typing the first character or disabling the field no longer changes the width of a field with no set width
+- `IFeatureFlagService` is registered as a singleton instead of scoped. It holds only singletons, and the singleton `DefaultFeatureFlagStateProvider` that depends on it threw "Cannot consume scoped service" in hosts that validate scopes, such as ASP.NET and WebAssembly in Development
+- `Mythetech.Framework.AI.Generator` references Roslyn 5.0.0, the compiler in the .NET 10 SDK, instead of 5.9.0. A generator that references a newer Roslyn than the compiler running it doesn't load (CS9057), so apps building with the .NET 10 SDK got no generated MCP tools
+
+### Deprecated
+
+- `IQueueFactory.GetQueueNames()`. Use `GetQueueNamesAsync()`; the WebAssembly factory blocks on async to answer the sync member
+
+### Fixed
+
+- `MtButton`, `MtBadge`, `MtCopyButton` and `MtNavLink` pass attributes they don't declare, such as `aria-label` and `data-testid`, to their element. Before, they dropped them, as `MtIconButton` did before 0.23.4
+- A collapsed `MtNavLink`, which shows only its icon, is named by its `Text` unless it is given an `aria-label`. Before, a screen reader announced it with no name
+- `MtTextField`:
+  - The parent can set the field to a value it sent earlier. Before, once the field had sent a value, the parent setting that value again was ignored, such as a find bar filled with a word the user had typed before
+  - An echo of an earlier keystroke from a parent that stores the value after an `await` no longer takes out the keys typed since. The field tracks the values it has sent and treats only those as echoes
+  - With `Immediate="false"`, a committed edit sends `ValueChanged` once. It used to send on change and again on blur, and on every blur with no edit
+  - With a non-string `T`, text the type can't hold, such as `99999999999` for an `int`, is ignored like other unparseable text. Before, `OverflowException` and `InvalidCastException` escaped the event handler
+  - A read-only or disabled field's clear button is hidden and disabled. Before, it showed and cleared the value
+  - A field with a `Label` ties it to the input with `for` and an id (the caller's `id` when given), and the clear button is named "Clear"
+- `SecretManagerDialog` renders the secret list from `SecretManagerState` instead of keeping its own filtered copy refreshed through `ContinueWith`
+- `VelopackUpdateService` publishes `UpdateDownloadProgress` in order and before `UpdateDownloadCompleted` or `UpdateDownloadFailed`. Each report was published fire-and-forget, so progress could arrive after completion
+- The HTTP MCP transport:
+  - A request queued as the transport stopped is no longer delivered after it restarts. Its client had already been answered with an error, and the tool ran anyway
+  - The last port it falls back to is one the OS picks. That fallback was port 0, which `HttpListener` refuses, so an app whose configured port and three fallbacks were taken had no MCP server
+  - A request whose `Origin` header isn't a URL, such as `null`, is refused with 403. It used to fail with a 500 and an error log
+- The `McpServerOptions.HttpTokenFilePath` docs say the token file is owner-only on macOS and Linux and takes its folder's permissions on Windows
+- The `ShellCommand.Arguments` docs say `ShellQuoting` applies when the command runs through a shell. Without one, .NET splits the string by Windows rules on every platform, so its POSIX quotes don't apply
+
+### Upgrading from 0.21 or 0.22
+
+The breaking changes between 0.21.x and this release, gathered from the entries below:
+
+- Key bindings (0.23.0): binary-breaking, so code built against 0.22.x, plugins included, must be recompiled. `KeyBindingDefinition`'s constructor and `Deconstruct` and `KeyBindingBuilder.Add` changed signature; anything implementing `IKeyBindingService` adds `GetAll(KeyBindingScope)`, and anything implementing `IKeyBindingRegistry` or `IKeyBindingService` adds `GetReserved`
+- Plugins (0.23.0): `PluginContext.Services` is removed; each plugin folder loads into its own `PluginLoadContext` and uses the host's copy of shared assemblies; `DefaultPluginUrlLoadDialog.PluginsDirectory` is removed; `DesktopPluginAssetLoader`'s constructor takes `(IJSRuntime, ILogger<DesktopPluginAssetLoader>, PluginState?)`
+- Hermes 1.5 (0.23.5): smoke mode types moved from `Hermes.Blazor.Diagnostics` to `Hermes.Diagnostics`; Hermes apps now read their environment from `--environment` or `DOTNET_ENVIRONMENT` instead of always running as Production; `ConfigureWindow` calls add up instead of replacing each other
+- `PluginState.StateChanged` can be raised off the UI thread (0.23.0), so a handler that renders must call `InvokeAsync(StateHasChanged)`
+- A `ComponentConsumer` subclass that declares its own `DisposeAsync` must call `base.DisposeAsync()` (0.22.0)
+- A group command's `Command` must be an executable, not a shell builtin or compound line (0.22.0)
+
+### Notes
+
+- Every app, 0.23.x included: a direct `MudBlazor` reference must be at least 9.14.0, and a direct `Mythetech.Hermes` or `Mythetech.Hermes.Blazor` reference at least 1.5.0, or restore fails with NU1605 (package downgrade). Removing the direct reference also works
+- All four packages move to `0.24.0`: `Mythetech.Framework` from 0.23.4, `Mythetech.Framework.Desktop` from 0.23.3, `Mythetech.Framework.WebAssembly` from 0.23.1 and `Mythetech.Framework.AI.Generator` from 0.22.0
+
 ## [0.23.5] - 2026-11-29
 
 ### Changed
