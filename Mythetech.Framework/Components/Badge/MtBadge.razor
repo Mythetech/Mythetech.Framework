@@ -3,12 +3,11 @@
 @using Microsoft.AspNetCore.Components.Web
 @inherits MudComponentBase
 
-<div class="@GetBadgeClass()" 
+<div @attributes="GetAttributes()"
+     class="@GetBadgeClass()"
      style="@GetBadgeStyle()"
      onclick="@OnClick"
-     onkeydown="@HandleKeyDown"
-     role="@(OnClick.HasDelegate ? "button" : null)"
-     tabindex="@(OnClick.HasDelegate && !Disabled ? 0 : null)">
+     onkeydown="@HandleKeyDown">
     @if (!string.IsNullOrWhiteSpace(Icon))
     {
         <MudIcon Icon="@Icon" Size="@IconSize" Class="mythetech-badge-icon" />
@@ -121,6 +120,21 @@
         }
         
         return string.Join("; ", styles);
+    }
+
+    // A clickable badge is a button; otherwise the caller's role and tabindex stand.
+    private Dictionary<string, object?> GetAttributes()
+    {
+        var attributes = new Dictionary<string, object?>(UserAttributes);
+        if (OnClick.HasDelegate)
+        {
+            attributes["role"] = "button";
+            if (Disabled)
+                attributes.Remove("tabindex");
+            else
+                attributes["tabindex"] = 0;
+        }
+        return attributes;
     }
 
     private async Task HandleKeyDown(KeyboardEventArgs e)

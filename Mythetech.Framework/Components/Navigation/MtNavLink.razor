@@ -10,14 +10,14 @@
 @if (IsCollapsed)
 {
     <MudTooltip Text="@Text" Placement="Placement.Right" Arrow="true">
-        <a href="@Href" class="@linkClass" style="@Style">
+        <a @attributes="_attributes" href="@Href" class="@linkClass" style="@Style">
             <MudIcon Icon="@Icon" Size="Size.Small" Class="nav-icon" />
         </a>
     </MudTooltip>
 }
 else
 {
-    <a href="@Href" class="@linkClass" style="@Style">
+    <a @attributes="_attributes" href="@Href" class="@linkClass" style="@Style">
         <MudIcon Icon="@Icon" Size="Size.Small" Class="nav-icon" />
         <span class="nav-text">@Text</span>
     </a>
