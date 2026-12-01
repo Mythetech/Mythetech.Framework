@@ -55,8 +55,8 @@ public class McpServerOptions
     public string HttpHost { get; set; } = "localhost";
 
     /// <summary>
-    /// File holding the bearer token the HTTP transport requires, created owner-only on first start.
-    /// When null (the default), the HTTP transport accepts requests without a token.
+    /// File holding the bearer token the HTTP transport requires, created on first start. On macOS and Linux it is
+    /// owner-only; on Windows it takes the folder's permissions. When null (the default), the HTTP transport accepts requests without a token.
     /// </summary>
     public string? HttpTokenFilePath { get; set; }
 }

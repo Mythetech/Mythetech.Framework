@@ -94,6 +94,71 @@ public class HttpMcpTransportTests : IAsyncDisposable
         }
     }
 
+    [Fact(DisplayName = "HTTP transport picks a free port when the configured port and every fallback are taken")]
+    public async Task PicksFreePortWhenFallbacksAreTaken()
+    {
+        var taken = new List<HttpMcpTransport>();
+        try
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                var occupier = new HttpMcpTransport(new McpServerOptions { HttpPort = 33350, HttpPath = "/mcp" });
+                await occupier.StartAsync();
+                taken.Add(occupier);
+            }
+
+            _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = 33350, HttpPath = "/mcp" });
+            await _transport.StartAsync();
+
+            _transport.ActualPort.ShouldNotBeNull();
+            _transport.ActualPort.Value.ShouldBeGreaterThan(0);
+            taken.Select(t => t.ActualPort).ShouldNotContain(_transport.ActualPort);
+        }
+        finally
+        {
+            foreach (var occupier in taken)
+                await occupier.DisposeAsync();
+        }
+    }
+
+    [Fact(DisplayName = "HTTP transport refuses a request whose Origin isn't a URL with 403")]
+    public async Task RefusesUnparseableOrigin()
+    {
+        _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = 33341, HttpPath = "/mcp" });
+        await _transport.StartAsync();
+        _httpClient = new HttpClient();
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, _transport.Endpoint)
+        {
+            Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", Encoding.UTF8, "application/json")
+        };
+        request.Headers.TryAddWithoutValidation("Origin", "null");
+        var response = await _httpClient.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact(DisplayName = "HTTP transport doesn't deliver a request from before a stop once it restarts")]
+    public async Task DropsRequestQueuedBeforeStop()
+    {
+        _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = 33342, HttpPath = "/mcp" });
+        await _transport.StartAsync();
+        _httpClient = new HttpClient();
+
+        var content = new StringContent(
+            """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""", Encoding.UTF8, "application/json");
+        var abandoned = _httpClient.PostAsync(_transport.Endpoint, content);
+        await Task.Delay(500);
+        await _transport.StopAsync();
+        await Should.ThrowAsync<Exception>(async () => (await abandoned).EnsureSuccessStatusCode());
+
+        await _transport.StartAsync();
+        using var read = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+        var delivered = await _transport.ReadMessageAsync(read.Token);
+
+        delivered.ShouldBeNull();
+    }
+
     [Fact(DisplayName = "HTTP transport accepts POST requests with JSON-RPC")]
     public async Task AcceptsPostRequests()
     {
