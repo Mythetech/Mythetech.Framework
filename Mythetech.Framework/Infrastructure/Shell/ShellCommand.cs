@@ -16,7 +16,8 @@ public record ShellCommand
 
     /// <summary>
     /// Arguments to pass to the command as a single pre-quoted string.
-    /// Use <see cref="ShellQuoting"/> to escape user-supplied values.
+    /// When the command runs through a shell, use <see cref="ShellQuoting"/> to escape user-supplied values. Without a shell,
+    /// .NET splits the string by Windows rules on every platform, so <see cref="ShellQuoting"/>'s POSIX quotes don't apply there.
     /// Prefer <see cref="ArgumentList"/>, which needs no quoting.
     /// Cannot be combined with <see cref="ArgumentList"/>.
     /// </summary>
