@@ -8,6 +8,15 @@ namespace Mythetech.Framework.Test.Infrastructure.Mcp.Generator;
 
 public class McpToolGeneratorTests
 {
+    [Fact(DisplayName = "The generator references the Roslyn the .NET 10 SDK ships, so it loads there")]
+    public void Generator_ReferencesRoslynFloor()
+    {
+        var roslyn = typeof(McpToolGenerator).Assembly.GetReferencedAssemblies()
+            .Single(a => a.Name == "Microsoft.CodeAnalysis");
+
+        roslyn.Version.ShouldBe(new Version(5, 0, 0, 0));
+    }
+
     [Fact(DisplayName = "A [ToolRequest] without a ResponseType reports MTAI001 naming the type")]
     public void MissingResponseTypeReportsDiagnostic()
     {
