@@ -19,6 +19,7 @@
     @if (Lines > 1)
     {
         <textarea @ref="_elementRef"
+                  id="@_labelledInputId"
                   class="mt-tf-input"
                   rows="@Lines"
                   placeholder="@Placeholder"
@@ -37,6 +38,7 @@
     else
     {
         <input @ref="_elementRef"
+               id="@_labelledInputId"
                class="mt-tf-input"
                type="@_inputTypeString"
                placeholder="@Placeholder"
@@ -54,9 +56,11 @@
                @attributes="UserAttributes" />
     }
 
-    @if (Clearable && !string.IsNullOrEmpty(_text))
+    @if (Clearable)
     {
-        <button class="mt-tf-adornment mt-tf-clear" tabindex="-1" @onclick="HandleClearAsync" type="button">
+        var hidden = string.IsNullOrEmpty(_text) || Disabled || ReadOnly;
+        <button class="mt-tf-adornment mt-tf-clear @(hidden ? "mt-tf-clear-hidden" : null)" tabindex="-1" @onclick="HandleClearAsync" type="button"
+                aria-label="Clear" aria-hidden="@(hidden ? "true" : null)" disabled="@(Disabled || ReadOnly)">
             <MudIcon Icon="@MythetechFrameworkIcons.Close" Size="Size.Small" />
         </button>
     }
@@ -78,7 +82,7 @@
         <fieldset class="mt-tf-fieldset" aria-hidden="true">
             <legend class="mt-tf-legend"><span>@Label</span></legend>
         </fieldset>
-        <label class="mt-tf-label">@Label</label>
+        <label class="mt-tf-label" for="@_inputId">@Label</label>
     }
 
     @if (Error && !string.IsNullOrEmpty(ErrorText))
