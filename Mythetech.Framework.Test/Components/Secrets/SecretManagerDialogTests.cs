@@ -46,6 +46,50 @@ public class SecretManagerDialogTests : BunitContext
         await _settingsProvider.Received(1).NotifySettingsChangedAsync(_settings);
     }
 
+    [Fact(DisplayName = "The dialog lists secrets the State loads after it opens")]
+    public async Task DialogListsSecretsLoadedAfterItOpens()
+    {
+        var host = await OpenWithListingManager("api-token");
+
+        await _state.RefreshSecretsAsync();
+
+        host.WaitForAssertion(() => host.Markup.ShouldContain("api-token"));
+    }
+
+    [Fact(DisplayName = "A search term filters secrets the State loads after it opens")]
+    public async Task SearchTermFiltersSecretsLoadedAfterItOpens()
+    {
+        var host = await OpenWithListingManager("api-token", "db-password");
+        var search = host.FindComponents<MtTextField<string>>()
+            .Single(f => f.Instance.Placeholder == "Search secrets...");
+        await host.InvokeAsync(() => search.Instance.ValueChanged.InvokeAsync("api"));
+
+        await _state.RefreshSecretsAsync();
+
+        host.WaitForAssertion(() =>
+        {
+            host.Markup.ShouldContain("api-token");
+            host.Markup.ShouldNotContain("db-password");
+        });
+    }
+
+    private async Task<IRenderedComponent<MudDialogProvider>> OpenWithListingManager(params string[] keys)
+    {
+        var listing = Substitute.For<ISecretManager, ISecretSearcher>();
+        listing.Name.Returns("Listing");
+        IEnumerable<Secret> secrets = keys.Select(k => new Secret { Key = k, Value = "value" }).ToList();
+        ((ISecretSearcher)listing).ListSecretsAsync(Arg.Any<CancellationToken>())
+            .Returns(SecretOperationResult<IEnumerable<Secret>>.Ok(secrets));
+        _state.RegisterManager(listing);
+        _state.SetActiveManager(listing);
+
+        var host = Render<MudDialogProvider>();
+        Render<MudPopoverProvider>();
+        var dialogService = Services.GetRequiredService<IDialogService>();
+        await host.InvokeAsync(() => dialogService.ShowAsync<SecretManagerDialog>("Secret Manager"));
+        return host;
+    }
+
     private static ISecretManager NamedManager(string name)
     {
         var manager = Substitute.For<ISecretManager>();

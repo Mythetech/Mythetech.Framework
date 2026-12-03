@@ -12,10 +12,13 @@ public partial class MtTextField<T>
     private ElementReference _elementRef;
     private string _text = "";
     private bool _focused;
+    private const int MaxPendingEchoes = 64;
+
     private T? _parameterValue;
     private bool _hasParameterValue;
-    private T? _sentValue;
-    private bool _hasSentValue;
+    private readonly List<T?> _pendingEchoes = new();
+    private string _committedText = "";
+    private readonly string _generatedId = Identifier.Create("mt-tf-");
 
     /// <summary>The current value of the text field.</summary>
     [Parameter] public T? Value { get; set; }
@@ -94,6 +97,13 @@ public partial class MtTextField<T>
 
     private int _inputSize => Placeholder?.Length ?? 20;
 
+    private string _inputId => UserAttributes?.TryGetValue("id", out var id) == true && id?.ToString() is { Length: > 0 } callerId
+        ? callerId
+        : _generatedId;
+
+    // Only a label needs the input's id.
+    private string? _labelledInputId => string.IsNullOrEmpty(Label) ? null : _inputId;
+
     private string _inputTypeString => InputType switch
     {
         InputType.Password => "password",
@@ -136,11 +146,21 @@ public partial class MtTextField<T>
         _parameterValue = Value;
         _hasParameterValue = true;
 
-        // A render repeating the old value hasn't caught up with the typing, and an echo of the sent value would reformat it.
-        if (parentChangedValue && !(_hasSentValue && SameValue(Value, _sentValue)))
+        // A render repeating the old value hasn't caught up with the typing.
+        if (!parentChangedValue)
+            return;
+
+        // An echo of a value the field sent would take out later keys or reformat the text.
+        var echo = _pendingEchoes.FindIndex(sent => SameValue(sent, Value));
+        if (echo >= 0)
         {
-            _text = Value?.ToString() ?? "";
+            _pendingEchoes.RemoveRange(0, echo + 1);
+            return;
         }
+
+        _pendingEchoes.Clear();
+        _text = Value?.ToString() ?? "";
+        _committedText = _text;
     }
 
     private static bool SameValue(T? left, T? right) => EqualityComparer<T?>.Default.Equals(left, right);
@@ -186,7 +206,7 @@ public partial class MtTextField<T>
         {
             converted = (T)Convert.ChangeType(_text, typeof(T));
         }
-        catch (FormatException)
+        catch (Exception ex) when (ex is FormatException or OverflowException)
         {
             return;
         }
@@ -196,8 +216,10 @@ public partial class MtTextField<T>
 
     private async Task SendValueAsync(T value)
     {
-        _sentValue = value;
-        _hasSentValue = true;
+        if (_pendingEchoes.Count == MaxPendingEchoes)
+            _pendingEchoes.RemoveAt(0);
+        _pendingEchoes.Add(value);
+        _committedText = _text;
         await ValueChanged.InvokeAsync(value);
     }
 
@@ -209,7 +231,7 @@ public partial class MtTextField<T>
     private async Task OnBlurInternal(FocusEventArgs e)
     {
         _focused = false;
-        if (!Immediate)
+        if (!Immediate && _text != _committedText)
         {
             await UpdateValueAsync();
         }

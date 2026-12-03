@@ -1,6 +1,7 @@
 using Hermes.Contracts.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Mythetech.Framework.Components.Kbd;
 using Mythetech.Framework.Desktop.Components;
 using Mythetech.Framework.Desktop.Environment;
@@ -111,6 +112,19 @@ public static class DesktopRegistrationExtensions
     public static IServiceCollection AddRuntimeEnvironment(this IServiceCollection services, bool? development = false, Version? version = null, string baseAddress = "app://")
     {
         return services.AddRuntimeEnvironment(development is true ? DesktopRuntimeEnvironment.Development(version, baseAddress) : DesktopRuntimeEnvironment.Production(version, baseAddress));
+    }
+
+    /// <summary>
+    /// Registers a runtime environment named after the host's environment, so it agrees with Hermes,
+    /// which reads <c>--environment</c> and then <c>DOTNET_ENVIRONMENT</c>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="hostEnvironment">The host's environment, such as <c>HermesBlazorAppBuilder.Environment</c>.</param>
+    /// <param name="version">The application version. Defaults to 1.0.0.</param>
+    /// <param name="baseAddress">The base address for the application.</param>
+    public static IServiceCollection AddRuntimeEnvironment(this IServiceCollection services, IHostEnvironment hostEnvironment, Version? version = null, string baseAddress = "app://")
+    {
+        return services.AddRuntimeEnvironment(new DesktopRuntimeEnvironment(hostEnvironment.EnvironmentName, version ?? new Version(1, 0, 0), baseAddress));
     }
 
     public static IServiceCollection AddRuntimeEnvironment(this IServiceCollection services, DesktopRuntimeEnvironment environment)

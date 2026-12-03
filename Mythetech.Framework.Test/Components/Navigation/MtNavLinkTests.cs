@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 using Mythetech.Framework.Components.Navigation;
 using Shouldly;
@@ -70,6 +71,59 @@ public class MtNavLinkTests : BunitContext
         navigation.NavigateTo("/households?household=h1");
 
         cut.WaitForAssertion(() => cut.Find("a").ClassList.ShouldContain("active"));
+    }
+
+    [Fact(DisplayName = "A link passes the caller's attributes to its anchor")]
+    public void Link_PassesUnmatchedAttributes()
+    {
+        var cut = RenderLink(collapsed: false, text: "Home", p => p.AddUnmatched("data-testid", "nav-home"));
+
+        cut.Find("a").GetAttribute("data-testid").ShouldBe("nav-home");
+    }
+
+    [Fact(DisplayName = "A collapsed link is named by its text")]
+    public void CollapsedLink_IsNamedByItsText()
+    {
+        var cut = RenderLink(collapsed: true, text: "Home");
+
+        cut.Find("a").GetAttribute("aria-label").ShouldBe("Home");
+    }
+
+    [Fact(DisplayName = "A collapsed link keeps a name the caller gives it")]
+    public void CollapsedLink_KeepsCallersName()
+    {
+        var cut = RenderLink(collapsed: true, text: "Home", p => p.AddUnmatched("aria-label", "Go home"));
+
+        cut.Find("a").GetAttribute("aria-label").ShouldBe("Go home");
+    }
+
+    [Fact(DisplayName = "An expanded link isn't given an aria-label")]
+    public void ExpandedLink_HasNoAriaLabel()
+    {
+        var cut = RenderLink(collapsed: false, text: "Home");
+
+        cut.Find("a").HasAttribute("aria-label").ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A collapsed link with no text isn't given an empty name")]
+    public void CollapsedLink_WithoutText_HasNoAriaLabel()
+    {
+        var cut = RenderLink(collapsed: true, text: "");
+
+        cut.Find("a").HasAttribute("aria-label").ShouldBeFalse();
+    }
+
+    private IRenderedComponent<MtNavLink> RenderLink(bool collapsed, string text, Action<ComponentParameterCollectionBuilder<MtNavLink>>? extra = null)
+    {
+        Render<MudPopoverProvider>();
+        return Render<MtNavLink>(p =>
+        {
+            p.Add(x => x.Href, "/home")
+                .Add(x => x.Icon, "home")
+                .Add(x => x.Text, text)
+                .Add(x => x.IsCollapsed, collapsed);
+            extra?.Invoke(p);
+        });
     }
 
     private bool IsActive(string href, NavLinkMatch match, string current)

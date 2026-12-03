@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
@@ -85,8 +86,8 @@ public class HttpMcpTransport : IMcpTransport
             BearerToken = McpHttpToken.LoadOrCreate(tokenPath);
         }
 
-        // Try configured port first, then fall back to alternatives
-        var portsToTry = new[] { port, port + 1, port + 2, port + 10, 0 };
+        // Try configured port first, then fall back to alternatives and finally to a port the OS picks
+        var portsToTry = new[] { port, port + 1, port + 2, port + 10, FindFreePort() };
 
         foreach (var tryPort in portsToTry)
         {
@@ -166,8 +167,8 @@ public class HttpMcpTransport : IMcpTransport
             var origin = request.Headers["Origin"];
             if (!string.IsNullOrEmpty(origin))
             {
-                var originUri = new Uri(origin);
-                if (originUri.Host != "localhost" && originUri.Host != "127.0.0.1")
+                if (!Uri.TryCreate(origin, UriKind.Absolute, out var originUri)
+                    || (originUri.Host != "localhost" && originUri.Host != "127.0.0.1"))
                 {
                     _logger?.LogWarning("Rejected request from non-localhost origin: {Origin}", origin);
                     response.StatusCode = 403;
@@ -393,7 +394,19 @@ public class HttpMcpTransport : IMcpTransport
             {
                 try
                 {
-                    return _requestQueue.Take(cancellationToken);
+                    while (true)
+                    {
+                        var request = _requestQueue.Take(cancellationToken);
+
+                        // A stop cancels the waiting clients, so a request queued before it has no one to answer.
+                        if (request.Id is long requestId && !_pendingResponses.ContainsKey(requestId))
+                        {
+                            _logger?.LogDebug("Dropped MCP request {Method} whose client is no longer waiting", request.Method);
+                            continue;
+                        }
+
+                        return request;
+                    }
                 }
                 catch (InvalidOperationException)
                 {
@@ -459,6 +472,20 @@ public class HttpMcpTransport : IMcpTransport
         response.ContentLength64 = bytes.Length;
         await response.OutputStream.WriteAsync(bytes);
         response.Close();
+    }
+
+    private static int FindFreePort()
+    {
+        var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        try
+        {
+            return ((IPEndPoint)probe.LocalEndpoint).Port;
+        }
+        finally
+        {
+            probe.Stop();
+        }
     }
 
     private static bool IsPortUnavailableException(HttpListenerException ex)

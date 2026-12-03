@@ -7,7 +7,7 @@
         <Company>Mythetech</Company>
         <GenerateDocumentationFile>True</GenerateDocumentationFile>
         <PackageId>Mythetech.Framework</PackageId>
-        <VersionPrefix>0.23.4</VersionPrefix>
+        <VersionPrefix>0.24.0</VersionPrefix>
         <Authors>Mythetech</Authors>
         <Description>Base component library for Mythetech applications</Description>
         <PackageTags>blazor;components;ui;framework;cross-platform;desktop;webassembly;hermes</PackageTags>
@@ -41,7 +41,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="MudBlazor" Version="9.11.0" />
+      <PackageReference Include="MudBlazor" Version="9.14.0" />
     </ItemGroup>
 
     <!-- Each target framework takes its Microsoft packages from its own .NET major. -->

@@ -94,6 +94,11 @@
     opacity: 1;
 }
 
+/* Keeps its place while the field is empty, so showing it doesn't widen the field. */
+.mt-tf-clear-hidden {
+    visibility: hidden;
+}
+
 /* Outlined label - always floated on the border */
 .mt-text-field.mt-tf-has-label {
     margin-top: 8px;

@@ -24,6 +24,19 @@ public class CopyButtonTests : BunitContext
         _unregisterHandler = module.SetupVoid("unregisterClipboard", _ => true);
     }
 
+    [Theory(DisplayName = "A copy button passes the caller's attributes to its button")]
+    [InlineData(CopyButtonVariant.Icon)]
+    [InlineData(CopyButtonVariant.Text)]
+    public void CopyButton_PassesUnmatchedAttributes(CopyButtonVariant variant)
+    {
+        var cut = Render<MtCopyButton>(p => p
+            .Add(x => x.Text, "abc")
+            .Add(x => x.CopyVariant, variant)
+            .AddUnmatched("data-testid", "copy-id"));
+
+        cut.Find("button").GetAttribute("data-testid").ShouldBe("copy-id");
+    }
+
     [Fact(DisplayName = "CopyButton renders the copy icon initially")]
     public void CopyButton_RendersCopyIcon_Initially()
     {

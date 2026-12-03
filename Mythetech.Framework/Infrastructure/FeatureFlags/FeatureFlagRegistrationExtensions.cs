@@ -23,7 +23,7 @@ public static class FeatureFlagRegistrationExtensions
         services.AddSingleton<DefaultFeatureFlagStateProvider>();
         services.AddSingleton<FeatureFlagStateProvider>(sp =>
             sp.GetRequiredService<DefaultFeatureFlagStateProvider>());
-        services.AddScoped<IFeatureFlagService, FeatureFlagService>();
+        services.AddSingleton<IFeatureFlagService, FeatureFlagService>();
         services.AddSingleton<FeatureFlagChangeTracker>();
 
         return services;

@@ -10,7 +10,10 @@ namespace Mythetech.Framework.Components.Navigation;
 /// </summary>
 public partial class MtNavLink : MudComponentBase, IDisposable
 {
+    private const string AriaLabel = "aria-label";
+
     private string? _hrefAbsolute;
+    private Dictionary<string, object?> _attributes = new();
 
     [Inject]
     private NavigationManager NavigationManager { get; set; } = default!;
@@ -56,6 +59,12 @@ public partial class MtNavLink : MudComponentBase, IDisposable
     protected override void OnParametersSet()
     {
         _hrefAbsolute = NavigationManager.ToAbsoluteUri(Href).AbsoluteUri;
+
+        _attributes = new Dictionary<string, object?>(UserAttributes);
+
+        // A collapsed link shows only its icon, so its text names it unless the caller gives it a name.
+        if (IsCollapsed && !string.IsNullOrWhiteSpace(Text) && !_attributes.Keys.Any(k => string.Equals(k, AriaLabel, StringComparison.OrdinalIgnoreCase)))
+            _attributes[AriaLabel] = Text;
     }
 
     // Matches as ASP.NET's NavLink does on .NET 10, where an exact match ignores the query string and fragment.

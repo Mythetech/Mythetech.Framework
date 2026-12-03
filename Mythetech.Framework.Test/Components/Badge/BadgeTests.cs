@@ -18,6 +18,30 @@ public class BadgeTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
+    [Fact(DisplayName = "A badge passes the caller's attributes to its element")]
+    public void Badge_PassesUnmatchedAttributes()
+    {
+        var cut = Render<Mythetech.Framework.Components.Badge.MtBadge>(p => p
+            .Add(x => x.Text, "3")
+            .AddUnmatched("data-testid", "count"));
+
+        cut.FindAll("[data-testid='count']").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A badge that isn't clickable keeps the caller's role and tabindex")]
+    public void NonClickableBadge_KeepsCallersRoleAndTabindex()
+    {
+        var cut = Render<Mythetech.Framework.Components.Badge.MtBadge>(p => p
+            .Add(x => x.Text, "3")
+            .AddUnmatched("role", "status")
+            .AddUnmatched("tabindex", "0")
+            .AddUnmatched("aria-live", "polite"));
+
+        var badge = cut.Find("[aria-live='polite']");
+        badge.GetAttribute("role").ShouldBe("status");
+        badge.GetAttribute("tabindex").ShouldBe("0");
+    }
+
     [Fact(DisplayName = "Badge renders with text content")]
     public void Badge_RendersWithTextContent()
     {
