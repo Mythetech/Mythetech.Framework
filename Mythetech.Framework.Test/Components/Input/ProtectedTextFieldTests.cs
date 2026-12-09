@@ -73,4 +73,14 @@ public class ProtectedTextFieldTests : BunitContext
         var input = cut.Find("input");
         input.GetAttribute("type").ShouldBe("password");
     }
+
+    [Fact(DisplayName = "The dense field's visibility toggle is named Show Password, like the standard field's")]
+    public void Dense_VisibilityToggle_IsNamed()
+    {
+        var cut = Render<ProtectedTextField>(parameters => parameters
+            .Add(p => p.Value, "Test Password")
+            .Add(p => p.Dense, true));
+
+        cut.Find(".mt-tf-adornment-end").GetAttribute("aria-label").ShouldBe("Show Password");
+    }
 }

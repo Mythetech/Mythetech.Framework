@@ -1,0 +1,35 @@
+@using Mythetech.Framework.Components.Input
+
+@if (_shown)
+{
+    @if (Numeric)
+    {
+        <MtNumericField T="int" Value="@_number" ValueChanged="OnNumberChangedAsync" Clearable="true" />
+    }
+    else
+    {
+        <MtTextField T="string" Value="@_text" ValueChanged="OnTextChangedAsync" Clearable="true" />
+    }
+}
+
+@code {
+    [Parameter] public bool Numeric { get; set; }
+
+    private bool _shown = true;
+    private int? _number = 5;
+    private string _text = "x";
+
+    private async Task OnNumberChangedAsync(int? value)
+    {
+        await Task.Yield();
+        _number = value;
+        _shown = value is not null;
+    }
+
+    private async Task OnTextChangedAsync(string value)
+    {
+        await Task.Yield();
+        _text = value;
+        _shown = value.Length > 0;
+    }
+}

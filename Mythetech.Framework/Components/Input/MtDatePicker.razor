@@ -1,0 +1,68 @@
+@namespace Mythetech.Framework.Components.Input
+@using System.Globalization
+@using MudBlazor
+@using Mythetech.Framework
+
+<div class="mt-dp-root" @attributes="UserAttributes">
+    <div class="mt-date-picker @_rootClass @Class"
+         style="@Style"
+         tabindex="@(Disabled ? "-1" : "0")"
+         @onclick="Toggle"
+         @onkeydown="HandleKeyDown"
+         @onfocus="() => _focused = true"
+         @onblur="() => _focused = false">
+
+        <span class="mt-dp-display">
+            @if (_value is { } date)
+            {
+                @date.ToString(DateFormat ?? "d", CultureInfo.CurrentCulture)
+            }
+            else if (!string.IsNullOrEmpty(Placeholder))
+            {
+                <span class="mt-dp-placeholder">@Placeholder</span>
+            }
+        </span>
+
+        @if (Clearable)
+        {
+            var hidden = _value is null || Disabled || ReadOnly;
+            <button type="button" class="mt-dp-icon mt-dp-clear @(hidden ? "mt-dp-clear-hidden" : null)" tabindex="-1"
+                    aria-label="Clear" aria-hidden="@(hidden ? "true" : null)" disabled="@(Disabled || ReadOnly)"
+                    @onclick="ClearAsync" @onclick:stopPropagation="true">
+                <MudIcon Icon="@MythetechFrameworkIcons.Close" Size="Size.Small" />
+            </button>
+        }
+
+        <span class="mt-dp-icon mt-dp-calendar">
+            <MudIcon Icon="@MythetechFrameworkIcons.CalendarToday" Size="Size.Small" />
+        </span>
+
+        @if (!string.IsNullOrEmpty(Label))
+        {
+            <fieldset class="mt-dp-fieldset" aria-hidden="true">
+                <legend class="mt-dp-legend"><span>@Label</span></legend>
+            </fieldset>
+            <label class="mt-dp-label">@Label</label>
+        }
+    </div>
+
+    <MudPopover Open="@_isOpen"
+                AnchorOrigin="@AnchorOrigin"
+                TransformOrigin="@TransformOrigin">
+        @if (_isOpen)
+        {
+            <MudDatePicker PickerVariant="PickerVariant.Static"
+                           Date="@_value"
+                           DateChanged="PickAsync"
+                           MinDate="@MinDate"
+                           MaxDate="@MaxDate"
+                           ShowToolbar="false"
+                           Elevation="0" />
+        }
+    </MudPopover>
+</div>
+
+@if (_isOpen)
+{
+    <MudOverlay Visible="true" OnClick="Close" LockScroll="false" />
+}

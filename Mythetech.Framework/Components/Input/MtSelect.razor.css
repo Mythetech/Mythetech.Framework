@@ -29,6 +29,14 @@
     pointer-events: none;
 }
 
+.mt-select.mt-sel-readonly {
+    cursor: default;
+}
+
+.mt-select.mt-sel-readonly .mt-sel-chevron {
+    color: var(--mud-palette-text-disabled);
+}
+
 .mt-sel-display {
     flex: 1;
     padding: 8px 0;

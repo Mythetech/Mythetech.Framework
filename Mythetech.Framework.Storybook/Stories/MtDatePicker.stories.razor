@@ -1,0 +1,73 @@
+@using Mythetech.Framework.Components.Input
+@using MudBlazor
+@attribute [Stories("Components/Input/MtDatePicker")]
+
+<Stories TComponent="MtDatePicker">
+
+    <ArgType For="_ => _.Label" Control="ControlType.Default" />
+    <ArgType For="_ => _.Placeholder" Control="ControlType.Default" />
+    <ArgType For="_ => _.DateFormat" Control="ControlType.Default" />
+
+    <ProductStory Name="Default" TComponent="MtDatePicker">
+        <Arguments>
+            <Arg For="_ => _.Label" Value="@("From")" />
+            <Arg For="_ => _.Placeholder" Value="@("Any day")" />
+            <Arg For="_ => _.DateFormat" Value="@("yyyy-MM-dd")" />
+            <Arg For="_ => _.Clearable" Value="true" />
+        </Arguments>
+
+        <Template>
+            <MtDatePicker @attributes="context.Args" @bind-Value="_from" />
+        </Template>
+    </ProductStory>
+
+    <ProductStory Name="Filter Row" TComponent="MtDatePicker">
+        <Template>
+            <div class="date-picker-story-row">
+                <MtSelect T="string" Label="Document" @bind-Value="_document">
+                    <MtSelectItem T="string" Value="@("")">Any document</MtSelectItem>
+                    <MtSelectItem T="string" Value="@("intake")">Intake</MtSelectItem>
+                    <MtSelectItem T="string" Value="@("invoice")">Invoice</MtSelectItem>
+                </MtSelect>
+                <MtTextField T="string" Label="Instance id" @bind-Value="_instanceId" />
+                <MtDatePicker Label="From" DateFormat="yyyy-MM-dd" Clearable="true" @bind-Value="_from" MaxDate="@_to" />
+                <MtDatePicker Label="To" DateFormat="yyyy-MM-dd" Clearable="true" @bind-Value="_to" MinDate="@_from"
+                              AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" />
+            </div>
+        </Template>
+    </ProductStory>
+
+    <ProductStory Name="Read Only" TComponent="MtDatePicker">
+        <Arguments>
+            <Arg For="_ => _.Label" Value="@("Signed")" />
+            <Arg For="_ => _.DateFormat" Value="@("yyyy-MM-dd")" />
+            <Arg For="_ => _.Value" Value="@((DateTime?)new DateTime(2026, 3, 15))" />
+            <Arg For="_ => _.ReadOnly" Value="true" />
+        </Arguments>
+
+        <Template>
+            <MtDatePicker @attributes="context.Args" />
+        </Template>
+    </ProductStory>
+
+    <ProductStory Name="Disabled" TComponent="MtDatePicker">
+        <Arguments>
+            <Arg For="_ => _.Label" Value="@("Signed")" />
+            <Arg For="_ => _.DateFormat" Value="@("yyyy-MM-dd")" />
+            <Arg For="_ => _.Value" Value="@((DateTime?)new DateTime(2026, 3, 15))" />
+            <Arg For="_ => _.Disabled" Value="true" />
+        </Arguments>
+
+        <Template>
+            <MtDatePicker @attributes="context.Args" />
+        </Template>
+    </ProductStory>
+
+</Stories>
+
+@code {
+    private DateTime? _from;
+    private DateTime? _to;
+    private string _document = "";
+    private string? _instanceId;
+}

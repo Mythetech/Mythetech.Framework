@@ -9,10 +9,17 @@ namespace Mythetech.Framework.Components.Input;
 /// </summary>
 public partial class MtNumericField<T> where T : struct, IComparable<T>
 {
+    private const int MaxPendingEchoes = 64;
+
     private ElementReference _elementRef;
     private string _inputText = "";
     private bool _focused;
-
+    private bool _disposed;
+    private T? _value;
+    private T? _parameterValue;
+    private bool _hasParameterValue;
+    private readonly List<T?> _pendingEchoes = new();
+    private readonly string _generatedId = Identifier.Create("mt-nf-");
 
     /// <summary>The current value of the field.</summary>
     [Parameter] public T? Value { get; set; }
@@ -86,9 +93,16 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
 
     private T EffectiveStep => Step ?? (T)Convert.ChangeType(1, typeof(T));
 
-    private bool IsAtMax => Value.HasValue && Max.HasValue && Value.Value.CompareTo(Max.Value) >= 0;
+    private bool IsAtMax => _value.HasValue && Max.HasValue && _value.Value.CompareTo(Max.Value) >= 0;
 
-    private bool IsAtMin => Value.HasValue && Min.HasValue && Value.Value.CompareTo(Min.Value) <= 0;
+    private bool IsAtMin => _value.HasValue && Min.HasValue && _value.Value.CompareTo(Min.Value) <= 0;
+
+    private string _inputId => UserAttributes?.TryGetValue("id", out var id) == true && id?.ToString() is { Length: > 0 } callerId
+        ? callerId
+        : _generatedId;
+
+    // Only a label needs the input's id.
+    private string? _labelledInputId => string.IsNullOrEmpty(Label) ? null : _inputId;
 
     private string _rootClass
     {
@@ -108,8 +122,28 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        _inputText = Value.HasValue ? Value.Value.ToString() ?? "" : "";
+        var parentChangedValue = !_hasParameterValue || !Nullable.Equals(Value, _parameterValue);
+        _parameterValue = Value;
+        _hasParameterValue = true;
+
+        // A render repeating the old value hasn't caught up with the typing.
+        if (!parentChangedValue)
+            return;
+
+        // An echo of a value the field sent would take out later keys or reformat the text.
+        var echo = _pendingEchoes.FindIndex(sent => Nullable.Equals(sent, Value));
+        if (echo >= 0)
+        {
+            _pendingEchoes.RemoveRange(0, echo + 1);
+            return;
+        }
+
+        _pendingEchoes.Clear();
+        _value = Value;
+        _inputText = Format(Value);
     }
+
+    private static string Format(T? value) => value.HasValue ? value.Value.ToString() ?? "" : "";
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -137,10 +171,14 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
         return (T)Convert.ChangeType(Convert.ToDecimal(a) - Convert.ToDecimal(b), typeof(T));
     }
 
-    private async Task SetValueAsync(T? value)
+    private async Task SetValueAsync(T? value, bool showValue)
     {
-        Value = value;
-        _inputText = value.HasValue ? value.Value.ToString()! : "";
+        _value = value;
+        if (showValue)
+            _inputText = Format(value);
+        if (_pendingEchoes.Count == MaxPendingEchoes)
+            _pendingEchoes.RemoveAt(0);
+        _pendingEchoes.Add(value);
         await ValueChanged.InvokeAsync(value);
     }
 
@@ -148,30 +186,31 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
     {
         if (Disabled || ReadOnly) return;
 
-        if (!Value.HasValue)
+        if (!_value.HasValue)
         {
             var initial = Min ?? Add((T)Convert.ChangeType(0, typeof(T)), EffectiveStep);
-            await SetValueAsync(Clamp(initial));
+            await SetValueAsync(Clamp(initial), showValue: true);
             return;
         }
 
         if (IsAtMax) return;
 
-        await SetValueAsync(Clamp(Add(Value.Value, EffectiveStep)));
+        await SetValueAsync(Clamp(Add(_value.Value, EffectiveStep)), showValue: true);
     }
 
     internal async Task DecrementAsync()
     {
         if (Disabled || ReadOnly) return;
-        if (!Value.HasValue) return;
+        if (!_value.HasValue) return;
         if (IsAtMin) return;
 
-        await SetValueAsync(Clamp(Subtract(Value.Value, EffectiveStep)));
+        await SetValueAsync(Clamp(Subtract(_value.Value, EffectiveStep)), showValue: true);
     }
 
-    private async Task OnInputAsync(ChangeEventArgs e)
+    // Bound with @bind, so Blazor takes the text from the browser and a render behind the typing writes none back.
+    private async Task SetTextAsync(string? text)
     {
-        _inputText = e.Value?.ToString() ?? "";
+        _inputText = text ?? "";
         if (Immediate)
         {
             await ParseAndUpdateAsync(_inputText);
@@ -191,21 +230,22 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            await SetValueAsync(null);
+            await SetValueAsync(null, showValue: false);
             return;
         }
 
+        T parsed;
         try
         {
-            var parsed = (T)Convert.ChangeType(text, typeof(T));
-            await SetValueAsync(Clamp(parsed));
+            parsed = (T)Convert.ChangeType(text, typeof(T));
         }
-        catch (FormatException)
+        catch (Exception ex) when (ex is FormatException or OverflowException)
         {
+            return;
         }
-        catch (OverflowException)
-        {
-        }
+
+        // The text keeps what was typed, such as "1." or a first digit below Min, until the field is left.
+        await SetValueAsync(Clamp(parsed), showValue: false);
     }
 
     private void OnFocusInternal()
@@ -216,9 +256,9 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
     private async Task OnBlurInternal(FocusEventArgs e)
     {
         _focused = false;
-        if (Value.HasValue)
+        if (_value.HasValue)
         {
-            _inputText = Value.Value.ToString()!;
+            _inputText = Format(_value);
         }
         await OnBlur.InvokeAsync(e);
     }
@@ -239,7 +279,9 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
 
     private async Task HandleClearAsync()
     {
-        await SetValueAsync(null);
+        await SetValueAsync(null, showValue: true);
+        // The parent may have removed the field in response, and focusing a removed element throws.
+        if (_disposed) return;
         await _elementRef.FocusAsync();
     }
 
@@ -251,4 +293,7 @@ public partial class MtNumericField<T> where T : struct, IComparable<T>
 
     /// <summary>Selects the input element (focuses it).</summary>
     public ValueTask SelectAsync() => _elementRef.FocusAsync();
+
+    /// <inheritdoc />
+    public void Dispose() => _disposed = true;
 }

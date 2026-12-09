@@ -1,0 +1,123 @@
+.mt-dp-root {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.mt-date-picker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--mud-palette-background);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+    padding: 0 12px;
+    min-height: 36px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease;
+}
+
+.mt-date-picker.mt-dp-focused {
+    border-color: var(--mud-palette-primary);
+}
+
+.mt-date-picker.mt-dp-disabled {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.mt-date-picker.mt-dp-readonly {
+    cursor: default;
+}
+
+.mt-dp-display {
+    flex: 1;
+    padding: 8px 0;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--mud-palette-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.mt-dp-placeholder {
+    color: var(--mud-palette-text-disabled);
+}
+
+.mt-dp-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--mud-palette-text-secondary);
+}
+
+.mt-date-picker.mt-dp-readonly .mt-dp-calendar {
+    color: var(--mud-palette-text-disabled);
+}
+
+.mt-dp-clear {
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.15s ease;
+}
+
+.mt-dp-clear:hover {
+    opacity: 1;
+}
+
+/* Keeps its place while there is no date, so showing it doesn't move the calendar icon. */
+.mt-dp-clear-hidden {
+    visibility: hidden;
+}
+
+/* Outlined label - always floated on the border */
+.mt-date-picker.mt-dp-has-label {
+    margin-top: 8px;
+    border-color: transparent;
+}
+
+.mt-dp-fieldset {
+    position: absolute;
+    inset: -8px 0 0;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: inherit;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.mt-date-picker.mt-dp-focused .mt-dp-fieldset {
+    border-color: var(--mud-palette-primary);
+}
+
+.mt-dp-legend {
+    visibility: hidden;
+    padding: 0 4px;
+    font-size: 0.75em;
+    white-space: nowrap;
+}
+
+.mt-dp-label {
+    position: absolute;
+    left: 12px;
+    top: -8px;
+    font-size: 11px;
+    color: var(--mud-palette-text-secondary);
+    pointer-events: none;
+    padding: 0 4px;
+    background: transparent;
+}
+
+.mt-date-picker.mt-dp-focused .mt-dp-label {
+    color: var(--mud-palette-primary);
+}

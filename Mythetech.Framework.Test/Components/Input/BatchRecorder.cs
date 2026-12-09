@@ -10,7 +10,8 @@ namespace Mythetech.Framework.Test.Components.Input;
 /// Renders a component the way Blazor Server does and records the value attributes each render sends to the browser.
 /// Unlike bUnit, it dispatches events with the field value a browser sends, which Blazor reconciles with its render tree.
 /// </summary>
-internal sealed class BatchRecorder() : Renderer(new ServiceCollection().BuildServiceProvider(), NullLoggerFactory.Instance)
+internal sealed class BatchRecorder(IServiceProvider? services = null)
+    : Renderer(services ?? new ServiceCollection().BuildServiceProvider(), NullLoggerFactory.Instance)
 {
     private readonly Dictionary<string, ulong> _handlers = new(StringComparer.Ordinal);
 
