@@ -16,6 +16,9 @@ public partial class MtSelect<T>
     private readonly List<MtSelectItem<T>> _items = new();
     private MtSelectItem<T>? _selectedItem;
     private MtSelectItem<T>? _highlightedItem;
+    private T? _value;
+    private T? _parameterValue;
+    private bool _hasParameterValue;
 
     /// <summary>The currently selected value.</summary>
     [Parameter] public T? Value { get; set; }
@@ -34,6 +37,9 @@ public partial class MtSelect<T>
 
     /// <summary>Whether the select is disabled.</summary>
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Whether the select shows its value without letting it change. Unlike <see cref="Disabled"/>, it stays focusable and is not dimmed.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>The adornment position.</summary>
     [Parameter] public Adornment Adornment { get; set; } = Adornment.None;
@@ -71,6 +77,7 @@ public partial class MtSelect<T>
             if (_focused || _isOpen) classes.Add("mt-sel-focused");
             if (_isOpen) classes.Add("mt-sel-open");
             if (Disabled) classes.Add("mt-sel-disabled");
+            if (ReadOnly) classes.Add("mt-sel-readonly");
             if (!string.IsNullOrEmpty(Label)) classes.Add("mt-sel-has-label");
             if (Adornment == Adornment.Start) classes.Add("mt-sel-adorned-start");
             return string.Join(" ", classes);
@@ -104,18 +111,25 @@ public partial class MtSelect<T>
     private void SyncSelection()
     {
         _selectedItem = _items.FirstOrDefault(i =>
-            EqualityComparer<T>.Default.Equals(i.Value, Value));
+            EqualityComparer<T>.Default.Equals(i.Value, _value));
     }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        // A render repeating the old value hasn't caught up with the pick.
+        if (!_hasParameterValue || !EqualityComparer<T>.Default.Equals(Value, _parameterValue))
+            _value = Value;
+        _parameterValue = Value;
+        _hasParameterValue = true;
+
         SyncSelection();
+        if (Disabled || ReadOnly) _isOpen = false;
     }
 
     private void ToggleDropdown()
     {
-        if (Disabled) return;
+        if (Disabled || ReadOnly) return;
         _isOpen = !_isOpen;
         if (_isOpen)
         {
@@ -133,12 +147,12 @@ public partial class MtSelect<T>
         if (item.Disabled) return;
         _selectedItem = item;
         _isOpen = false;
-        Value = item.Value;
+        _value = item.Value;
         await ValueChanged.InvokeAsync(item.Value);
     }
 
     private bool IsSelected(MtSelectItem<T> item) =>
-        EqualityComparer<T>.Default.Equals(item.Value, Value);
+        EqualityComparer<T>.Default.Equals(item.Value, _value);
 
     private void OnFocusInternal()
     {

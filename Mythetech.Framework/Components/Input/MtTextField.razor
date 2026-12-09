@@ -2,11 +2,12 @@
 @typeparam T
 @using MudBlazor
 @using Mythetech.Framework
+@implements IDisposable
 
 <div class="mt-text-field @_rootClass @Class" style="@Style">
     @if (Adornment == MudBlazor.Adornment.Start && !string.IsNullOrEmpty(AdornmentIcon))
     {
-        <button class="mt-tf-adornment mt-tf-adornment-start" tabindex="-1" @onclick="OnAdornmentClick" type="button" disabled="@(!OnAdornmentClick.HasDelegate)">
+        <button class="mt-tf-adornment mt-tf-adornment-start" tabindex="-1" @onclick="OnAdornmentClick" type="button" disabled="@(!OnAdornmentClick.HasDelegate)" aria-label="@AdornmentAriaLabel">
             <MudIcon Icon="@AdornmentIcon" Size="Size.Small" Color="@AdornmentColor" />
         </button>
     }
@@ -72,7 +73,7 @@
 
     @if (Adornment == MudBlazor.Adornment.End && !string.IsNullOrEmpty(AdornmentIcon))
     {
-        <button class="mt-tf-adornment mt-tf-adornment-end" tabindex="-1" @onclick="OnAdornmentClick" type="button" disabled="@(!OnAdornmentClick.HasDelegate)">
+        <button class="mt-tf-adornment mt-tf-adornment-end" tabindex="-1" @onclick="OnAdornmentClick" type="button" disabled="@(!OnAdornmentClick.HasDelegate)" aria-label="@AdornmentAriaLabel">
             <MudIcon Icon="@AdornmentIcon" Size="Size.Small" Color="@AdornmentColor" />
         </button>
     }

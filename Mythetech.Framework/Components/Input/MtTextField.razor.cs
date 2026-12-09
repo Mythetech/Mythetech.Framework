@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
@@ -12,6 +13,7 @@ public partial class MtTextField<T>
     private ElementReference _elementRef;
     private string _text = "";
     private bool _focused;
+    private bool _disposed;
     private const int MaxPendingEchoes = 64;
 
     private T? _parameterValue;
@@ -43,6 +45,9 @@ public partial class MtTextField<T>
 
     /// <summary>Callback fired when the adornment icon is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnAdornmentClick { get; set; }
+
+    /// <summary>The accessible name of the adornment button, such as "Show Password".</summary>
+    [Parameter] public string? AdornmentAriaLabel { get; set; }
 
     /// <summary>Content rendered inside the field's frame, after the start adornment and before the input.</summary>
     [Parameter] public RenderFragment? StartContent { get; set; }
@@ -96,6 +101,9 @@ public partial class MtTextField<T>
     public Dictionary<string, object>? UserAttributes { get; set; }
 
     private int _inputSize => Placeholder?.Length ?? 20;
+
+    // A number input's value always uses a decimal point, whatever the culture.
+    private CultureInfo _culture => InputType == InputType.Number ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture;
 
     private string _inputId => UserAttributes?.TryGetValue("id", out var id) == true && id?.ToString() is { Length: > 0 } callerId
         ? callerId
@@ -159,7 +167,7 @@ public partial class MtTextField<T>
         }
 
         _pendingEchoes.Clear();
-        _text = Value?.ToString() ?? "";
+        _text = Value is IFormattable formattable ? formattable.ToString(null, _culture) : Value?.ToString() ?? "";
         _committedText = _text;
     }
 
@@ -204,7 +212,7 @@ public partial class MtTextField<T>
         T converted;
         try
         {
-            converted = (T)Convert.ChangeType(_text, typeof(T));
+            converted = (T)Convert.ChangeType(_text, typeof(T), _culture);
         }
         catch (Exception ex) when (ex is FormatException or OverflowException)
         {
@@ -242,6 +250,8 @@ public partial class MtTextField<T>
     {
         _text = "";
         await SendValueAsync(typeof(T) == typeof(string) ? (T)(object)"" : default!);
+        // The parent may have removed the field in response, and focusing a removed element throws.
+        if (_disposed) return;
         await _elementRef.FocusAsync();
     }
 
@@ -253,4 +263,7 @@ public partial class MtTextField<T>
 
     /// <summary>Focuses the input element and selects its text.</summary>
     public ValueTask SelectAsync() => _elementRef.MudSelectAsync();
+
+    /// <inheritdoc />
+    public void Dispose() => _disposed = true;
 }

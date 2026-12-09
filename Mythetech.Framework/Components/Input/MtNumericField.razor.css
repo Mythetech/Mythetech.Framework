@@ -68,6 +68,11 @@
     opacity: 1;
 }
 
+/* Keeps its place while the field is empty, so showing it doesn't move the spinners. */
+.mt-nf-clear-hidden {
+    visibility: hidden;
+}
+
 .mt-nf-spinners {
     display: flex;
     flex-direction: column;

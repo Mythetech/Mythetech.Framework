@@ -1,7 +1,10 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using MudBlazor;
 using MudBlazor.Services;
+using Mythetech.Framework;
 using Mythetech.Framework.Components.Input;
 using Shouldly;
 
@@ -196,6 +199,69 @@ public class MtTextFieldTests : BunitContext
 
         cut.Find("input").GetAttribute("id").ShouldBe("my-input");
         cut.Find("label").GetAttribute("for").ShouldBe("my-input");
+    }
+
+    [Fact(DisplayName = "Clearing a field its parent then removes doesn't focus the removed input")]
+    public async Task Clear_ParentRemovesField_DoesNotFocus()
+    {
+        var cut = Render<ClearRemovesFieldHost>();
+
+        await cut.Find(".mt-tf-clear").ClickAsync(new MouseEventArgs());
+
+        cut.FindAll(".mt-text-field").ShouldBeEmpty();
+        JSInterop.Invocations.ShouldNotContain(i => i.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact(DisplayName = "A number input reads the browser's decimal point in any culture")]
+    public async Task NumberInput_ParsesInvariant()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            var sent = new List<decimal>();
+            var cut = Render<MtTextField<decimal>>(parameters => parameters
+                .Add(p => p.InputType, InputType.Number)
+                .Add(p => p.ValueChanged, EventCallback.Factory.Create<decimal>(this, sent.Add)));
+
+            await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "1.5" });
+
+            sent.ShouldBe([1.5m]);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact(DisplayName = "A number input writes its value with a decimal point in any culture")]
+    public void NumberInput_FormatsInvariant()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            var cut = Render<MtTextField<decimal>>(parameters => parameters
+                .Add(p => p.InputType, InputType.Number)
+                .Add(p => p.Value, 1.5m));
+
+            cut.Find("input").GetAttribute("value").ShouldBe("1.5");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact(DisplayName = "The adornment button takes a name")]
+    public void AdornmentButton_IsNamed()
+    {
+        var cut = Render<MtTextField<string>>(parameters => parameters
+            .Add(p => p.Adornment, Adornment.End)
+            .Add(p => p.AdornmentIcon, MythetechFrameworkIcons.Visibility)
+            .Add(p => p.AdornmentAriaLabel, "Show Password"));
+
+        cut.Find(".mt-tf-adornment-end").GetAttribute("aria-label").ShouldBe("Show Password");
     }
 
     private IRenderedComponent<MtTextField<string>> RenderStringField(string value, List<string>? sent = null, bool immediate = true)

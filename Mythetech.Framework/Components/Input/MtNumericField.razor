@@ -2,6 +2,7 @@
 @typeparam T where T : struct, IComparable<T>
 @using MudBlazor
 @using Mythetech.Framework
+@implements IDisposable
 
 <div class="mt-numeric-field @_rootClass @Class" style="@Style">
     @if (Adornment == MudBlazor.Adornment.Start && !string.IsNullOrEmpty(AdornmentIcon))
@@ -12,14 +13,16 @@
     }
 
     <input @ref="_elementRef"
+           id="@_labelledInputId"
            class="mt-nf-input"
            type="text"
            inputmode="decimal"
            placeholder="@Placeholder"
            disabled="@Disabled"
            readonly="@ReadOnly"
-           value="@_inputText"
-           @oninput="OnInputAsync"
+           @bind:get="_inputText"
+           @bind:set="SetTextAsync"
+           @bind:event="oninput"
            @onchange="OnChangeAsync"
            @onkeydown="HandleKeyDownAsync"
            @onfocus="OnFocusInternal"
@@ -27,9 +30,11 @@
            aria-invalid="@Error.ToString().ToLowerInvariant()"
            @attributes="UserAttributes" />
 
-    @if (Clearable && Value.HasValue)
+    @if (Clearable)
     {
-        <button class="mt-nf-adornment mt-nf-clear" tabindex="-1" @onclick="HandleClearAsync" type="button">
+        var hidden = !_value.HasValue || Disabled || ReadOnly;
+        <button class="mt-nf-adornment mt-nf-clear @(hidden ? "mt-nf-clear-hidden" : null)" tabindex="-1" @onclick="HandleClearAsync" type="button"
+                aria-label="Clear" aria-hidden="@(hidden ? "true" : null)" disabled="@(Disabled || ReadOnly)">
             <MudIcon Icon="@MythetechFrameworkIcons.Close" Size="Size.Small" />
         </button>
     }
@@ -55,7 +60,7 @@
         <fieldset class="mt-nf-fieldset" aria-hidden="true">
             <legend class="mt-nf-legend"><span>@Label</span></legend>
         </fieldset>
-        <label class="mt-nf-label">@Label</label>
+        <label class="mt-nf-label" for="@_inputId">@Label</label>
     }
 
     @if (Error && !string.IsNullOrEmpty(ErrorText))

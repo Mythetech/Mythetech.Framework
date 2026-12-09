@@ -14,6 +14,7 @@ public static class MythetechFrameworkIcons
     public static string Block => Round("block");
     public static string BugReport => Round("bug_report");
     public static string Build => Round("build");
+    public static string CalendarToday => Round("calendar_today");
     public static string Check => Round("check");
     public static string CheckCircle => Round("check_circle");
     public static string ChevronLeft => Round("chevron_left");
