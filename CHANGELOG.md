@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.24.1] - 2026-12-03
+
+### Added
+
+- `MtDatePicker`, a date field the height of `MtTextField` and `MtSelect` (36px) that opens MudBlazor's calendar to pick a day. A dense `MudDatePicker` stands about 40px, taller than the fields beside it in a filter row
+  - It takes `Value` and `ValueChanged` like the other `Mt` inputs, so replacing a `MudDatePicker` means `Date` and `DateChanged` become `Value` and `ValueChanged`, and `Variant`, `Editable` and `Margin` go
+  - `Label`, `Placeholder`, `DateFormat` (the culture's short date by default), `Clearable`, `ReadOnly`, `Disabled`, `MinDate` and `MaxDate`
+  - Like the other `Mt` inputs, it keeps showing the picked date when the parent only listens to `ValueChanged`, and a new `Value` from the parent replaces it
+  - The calendar opens below the field's left edge. MudBlazor keeps a popover inside the window's left and top edges but not its right, so give a picker near the right edge `AnchorOrigin="Origin.BottomRight"` and `TransformOrigin="Origin.TopRight"`
+- `MtSelect.ReadOnly`. A read-only select shows its value and stays focusable at full strength, but doesn't open. `MtTextField` and `MtNumericField` already had `ReadOnly`, so a locked filter row no longer needs `Disabled` on its selects
+- `MtTextField.AdornmentAriaLabel` names the adornment button. The dense `ProtectedTextField` uses it to name its visibility toggle "Show Password", as the standard one already did
+- `MythetechFrameworkIcons.CalendarToday`
+- `VirtualizeContainer.AnchorToEnd`, for logs and consoles. The list opens at its last item and keeps new items in view as they are added; once the user scrolls up it stays put, and scrolling back to the bottom resumes it. It uses Blazor's `Virtualize.AnchorMode` (`VirtualizeAnchorMode.End`), so it needs .NET 11; on .NET 10 the list doesn't follow its end. An app that scrolls to each new item by hand can drop that code
+
+### Changed
+
+- `MtNumericField` with `Clearable` keeps the clear button's place, hidden, while the field is empty, read-only or disabled, as `MtTextField` does since 0.24.0, so the spinners don't move when a value appears
+
+### Fixed
+
+- `MtNumericField` gets the fixes `MtTextField` got in 0.23.0 and 0.24.0:
+  - Typing isn't written back to the browser on each keystroke, which lost keys on Blazor Server
+  - A parent that sets `Value` from `ValueChanged` no longer rewrites the text, so a typed decimal point (`1.`) stays, and an echo of an earlier keystroke no longer takes out the keys typed since
+  - A typed number outside `Min` or `Max` sends the clamped value but keeps the digits as typed until the field is left. With `Min="10"`, the first `1` of `15` used to turn into `10`
+  - It no longer sets its own `Value` parameter, and the spinners step from the value the field shows, including when the parent only listens to `ValueChanged`
+  - A read-only or disabled field's clear button is hidden and disabled. Before, it showed and cleared the value
+  - A field with a `Label` ties it to the input with `for` and an id (the caller's `id` when given), and the clear button is named "Clear"
+- `MtSelect` no longer sets its own `Value` parameter. A parent render that repeats the old `Value` keeps the picked item, and a new `Value` from the parent still replaces it
+- An open `MtSelect` closes when it becomes disabled. Before, its list stayed open and an item could still be picked
+- `MtTextField` with `InputType.Number` reads and writes numbers with a decimal point in every culture. In a culture with a decimal comma, such as German, the browser's `1.5` was read as 15, and 1.5 was written as `1,5`, which a number input doesn't show
+- Clearing an `MtTextField` or `MtNumericField` that the parent removes in response no longer throws. The field focused its removed input after sending the clear
+- `VirtualizeContainer` items keep the size they set. As flex items they shrank to their content once the list overflowed, so a 32px row came out about 21px
+
+### Notes
+
+- Only `Mythetech.Framework` moves, to `0.24.1`. `Mythetech.Framework.Desktop`, `Mythetech.Framework.WebAssembly` and `Mythetech.Framework.AI.Generator` stay at `0.24.0`
+
 ## [0.24.0] - 2026-11-30
 
 A baseline release for the apps to move to together. Apart from the package minimums under Notes, it is not breaking for an app on 0.23.x; apps on 0.21 or 0.22 should also read "Upgrading from 0.21 or 0.22" below.
