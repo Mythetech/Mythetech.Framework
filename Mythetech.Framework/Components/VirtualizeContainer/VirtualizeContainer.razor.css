@@ -7,6 +7,11 @@
     overflow: auto;
 }
 
+/* Items keep their own size; as flex items they would shrink to their content once the list overflows. */
+.mf-virtualize-container ::deep > * {
+    flex-shrink: 0;
+}
+
 .mf-virtualize-container--vertical {
     flex-direction: column;
     overflow-y: auto;

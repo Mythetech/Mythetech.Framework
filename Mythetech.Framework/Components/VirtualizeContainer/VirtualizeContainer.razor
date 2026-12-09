@@ -9,7 +9,7 @@
 <div @ref="_containerRef" class="@ContainerClass" style="@Style">
     @if (_containerSize > 0)
     {
-        <Virtualize TItem="TItem" Items="@Items" Context="item" ItemSize="@ItemSize" OverscanCount="@OverscanCount">
+        <Virtualize TItem="TItem" Items="@Items" Context="item" ItemSize="@ItemSize" OverscanCount="@OverscanCount" @attributes="AnchorParameters">
             @ChildContent(item)
         </Virtualize>
     }
@@ -43,6 +43,13 @@
     public int OverscanCount { get; set; } = 3;
 
     /// <summary>
+    /// Opens the list at its last item and keeps new items in view as they are added, until the user scrolls up.
+    /// Scrolling back to the bottom resumes it. Needs .NET 11; on .NET 10 the list doesn't follow its end.
+    /// </summary>
+    [Parameter]
+    public bool AnchorToEnd { get; set; }
+
+    /// <summary>
     /// Orientation of the virtualized list. Defaults to Vertical.
     /// Note: Horizontal orientation is experimental - the underlying Blazor Virtualize component
     /// only supports vertical virtualization, so horizontal mode renders all items without virtualization.
@@ -67,6 +74,25 @@
     private double _containerSize;
 
     private bool IsHorizontal => Orientation == Orientation.Horizontal;
+
+    // Passed as attributes because Virtualize has no AnchorMode or InitialItemIndex before .NET 11.
+    private Dictionary<string, object>? AnchorParameters
+    {
+        get
+        {
+#if NET11_0_OR_GREATER
+            if (AnchorToEnd)
+            {
+                return new()
+                {
+                    [nameof(Virtualize<TItem>.AnchorMode)] = VirtualizeAnchorMode.End,
+                    [nameof(Virtualize<TItem>.InitialItemIndex)] = Items.Count - 1,
+                };
+            }
+#endif
+            return null;
+        }
+    }
 
     private string ContainerClass => IsHorizontal
         ? $"mf-virtualize-container mf-virtualize-container--horizontal {Class}"

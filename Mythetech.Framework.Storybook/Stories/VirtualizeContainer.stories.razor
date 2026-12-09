@@ -1,7 +1,9 @@
 @using Mythetech.Framework.Components
 @using Mythetech.Framework.Components.VirtualizeContainer
+@using Mythetech.Framework.Components.Buttons
 @using MudBlazor
 @attribute [Stories("Components/VirtualizeContainer")]
+@implements IDisposable
 
 <Stories TComponent="VirtualizeContainer<string>">
     <Story Name="Vertical (Default)" Layout="typeof(DefaultMudLayout)">
@@ -106,6 +108,34 @@
         </Template>
     </Story>
 
+    <Story Name="Anchored To End" Layout="typeof(DefaultMudLayout)">
+        <Template>
+            <MudStack Spacing="4">
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    A log that opens at its last line and follows new lines. Scroll up and new lines stop pulling the view down; scroll back to the bottom and it follows again.
+                </MudText>
+                <MudStack Row Spacing="2">
+                    <MtButton Text="Add Line" Variant="Variant.Outlined" OnClick="@(() => AddLogLines(1))" />
+                    <MtButton Text="Add 50 Lines" Variant="Variant.Outlined" OnClick="@(() => AddLogLines(50))" />
+                    <MtButton Text="@(_streamCts is null ? "Stream" : "Stop")" OnClick="@ToggleStreamAsync" />
+                </MudStack>
+                <div class="virtualize-story-frame">
+                    <VirtualizeContainer Items="_logLines" ItemSize="32" AnchorToEnd="true">
+                        <ChildContent Context="item">
+                            <div class="virtualize-story-log-line">
+                                <MudText Typo="Typo.body2" Class="virtualize-story-log-index">@item.Index</MudText>
+                                <MudText Typo="Typo.body2">@item.Text</MudText>
+                            </div>
+                        </ChildContent>
+                    </VirtualizeContainer>
+                </div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    @(_logLines.Count) lines
+                </MudText>
+            </MudStack>
+        </Template>
+    </Story>
+
     <Story Name="Horizontal (Scroll-Based)" Layout="typeof(DefaultMudLayout)">
         <Template>
             <MudStack Spacing="4">
@@ -165,4 +195,48 @@
     private List<string> _horizontalItems = Enumerable.Range(1, 100).Select(i => $"Card {i}").ToList();
     private List<IndexedItem> _indexedLargeDataset = Enumerable.Range(1, 10000).Select(i => new IndexedItem(i, "Sample data entry")).ToList();
     private List<IndexedItem> _largeHorizontalItems = Enumerable.Range(1, 1000).Select(i => new IndexedItem(i, $"Card {i}")).ToList();
+    private List<IndexedItem> _logLines = Enumerable.Range(1, 200).Select(i => new IndexedItem(i, $"Log line {i}")).ToList();
+    private CancellationTokenSource? _streamCts;
+
+    private void AddLogLines(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var index = _logLines.Count + 1;
+            _logLines.Add(new IndexedItem(index, $"Log line {index}"));
+        }
+    }
+
+    private async Task ToggleStreamAsync()
+    {
+        if (_streamCts is not null)
+        {
+            _streamCts.Cancel();
+            return;
+        }
+
+        using var cts = new CancellationTokenSource();
+        _streamCts = cts;
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(250, cts.Token);
+                AddLogLines(1);
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _streamCts = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _streamCts?.Cancel();
+    }
 }
