@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.24.2] - 2026-12-24
+
+### Added
+
+- Desktop: `IUpdateRestartGuard`. Register one as a singleton and `UpdateNotificationBanner` and `UpdateProgressDialog` ask it before they restart the app to install an update, so an app can ask about unsaved work. Returning false keeps the app running with the update still downloaded. Without a guard nothing changes
+- Desktop: `IUpdateService.TryApplyUpdateAndRestartAsync()` asks the guard and then restarts. An app with a restart button of its own should call it instead of `ApplyUpdateAndRestart()`, which never asks
+
+### Security
+
+- `Microsoft.Extensions.Validation` is at least `10.0.16` on .NET 10. MudBlazor brought in `10.0.1`, which has a denial of service vulnerability (CVE-2026-136568) and failed the build's package audit
+
 ## [0.24.1] - 2026-12-03
 
 ### Added

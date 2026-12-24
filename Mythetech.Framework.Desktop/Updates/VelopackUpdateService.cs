@@ -19,6 +19,7 @@ public class VelopackUpdateService : IUpdateService
     private readonly ISettingsProvider? _settingsProvider;
     private readonly ILogger<VelopackUpdateService> _logger;
     private readonly ISmokeTestContext? _smokeTestContext;
+    private readonly IUpdateRestartGuard? _restartGuard;
     private UpdateManager? _updateManager;
 
     public VelopackUpdateService(
@@ -26,13 +27,15 @@ public class VelopackUpdateService : IUpdateService
         IMessageBus messageBus,
         ILogger<VelopackUpdateService> logger,
         ISettingsProvider? settingsProvider = null,
-        ISmokeTestContext? smokeTestContext = null)
+        ISmokeTestContext? smokeTestContext = null,
+        IUpdateRestartGuard? restartGuard = null)
     {
         _options = options.Value;
         _messageBus = messageBus;
         _logger = logger;
         _settingsProvider = settingsProvider;
         _smokeTestContext = smokeTestContext;
+        _restartGuard = restartGuard;
     }
 
     /// <inheritdoc />
@@ -211,6 +214,25 @@ public class VelopackUpdateService : IUpdateService
 
         _logger.LogInformation("Applying update and restarting: {Version}", AvailableUpdate.TargetVersion);
         GetUpdateManager().ApplyUpdatesAndRestart(veloUpdate);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryApplyUpdateAndRestartAsync()
+    {
+        try
+        {
+            if (_restartGuard is not null && !await _restartGuard.CanRestartAsync())
+                return false;
+        }
+        catch (Exception ex)
+        {
+            // Nobody answered for the unsaved work, and the update can still be installed later.
+            _logger.LogError(ex, "Asking whether to restart for an update failed, so the app keeps running");
+            return false;
+        }
+
+        ApplyUpdateAndRestart();
+        return true;
     }
 
     /// <inheritdoc />
