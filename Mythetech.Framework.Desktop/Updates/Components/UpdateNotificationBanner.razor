@@ -111,9 +111,9 @@
         }
     }
 
-    private void RestartAndUpdate()
+    private async Task RestartAndUpdate()
     {
-        UpdateService.ApplyUpdateAndRestart();
+        await UpdateService.TryApplyUpdateAndRestartAsync();
     }
 
     private void Dismiss()

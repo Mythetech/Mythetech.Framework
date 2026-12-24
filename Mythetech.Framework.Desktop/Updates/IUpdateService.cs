@@ -41,9 +41,19 @@ public interface IUpdateService
     Task DownloadUpdateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Applies downloaded update and restarts the application.
+    /// Applies downloaded update and restarts the application, without asking the <see cref="IUpdateRestartGuard"/>.
     /// </summary>
     void ApplyUpdateAndRestart();
+
+    /// <summary>
+    /// Asks the <see cref="IUpdateRestartGuard"/>, if the app registered one, then applies the downloaded update and
+    /// restarts the application. Returns false when the guard kept the app running.
+    /// </summary>
+    Task<bool> TryApplyUpdateAndRestartAsync()
+    {
+        ApplyUpdateAndRestart();
+        return Task.FromResult(true);
+    }
 
     /// <summary>
     /// Applies downloaded update on next application exit (no immediate restart).

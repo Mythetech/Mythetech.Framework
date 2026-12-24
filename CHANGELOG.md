@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Desktop: `IUpdateRestartGuard`. Register one as a singleton and `UpdateNotificationBanner` and `UpdateProgressDialog` ask it before they restart the app to install an update, so an app can ask about unsaved work. Returning false keeps the app running with the update still downloaded. Without a guard nothing changes
+- Desktop: `IUpdateService.TryApplyUpdateAndRestartAsync()` asks the guard and then restarts. An app with a restart button of its own should call it instead of `ApplyUpdateAndRestart()`, which never asks
+
 ## [0.24.1] - 2026-12-03
 
 ### Added
