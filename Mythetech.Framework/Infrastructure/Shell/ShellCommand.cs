@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Mythetech.Framework.Infrastructure.Shell;
 
 /// <summary>
@@ -93,6 +95,17 @@ public record ShellCommand
     public bool OwnProcessGroup { get; init; }
 
     /// <summary>
+    /// The encoding of the command's stdout and stderr. Default: null, which reads UTF-8 on every platform.
+    /// </summary>
+    /// <remarks>
+    /// Set it for a Windows program that writes in a legacy code page instead. .NET knows most of those only after
+    /// <c>Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)</c>.
+    /// Input is always written as UTF-8 without a byte order mark; write bytes to <see cref="IShellProcess.StandardInput"/>
+    /// for a program that reads anything else. The WebAssembly executor ignores this.
+    /// </remarks>
+    public Encoding? OutputEncoding { get; init; }
+
+    /// <summary>
     /// Creates a new command with the specified arguments.
     /// </summary>
     public ShellCommand WithArguments(string args) => this with { Arguments = args };
@@ -129,4 +142,10 @@ public record ShellCommand
     /// See <see cref="OwnProcessGroup"/>.
     /// </summary>
     public ShellCommand WithOwnProcessGroup() => this with { OwnProcessGroup = true };
+
+    /// <summary>
+    /// Creates a new command whose stdout and stderr are read with the specified encoding.
+    /// See <see cref="OutputEncoding"/>.
+    /// </summary>
+    public ShellCommand WithOutputEncoding(Encoding encoding) => this with { OutputEncoding = encoding };
 }

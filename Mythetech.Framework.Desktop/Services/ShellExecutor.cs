@@ -26,6 +26,9 @@ public partial class ShellExecutor : IShellExecutor
     // command runs load that SDK's targets, which fails for a repository pinned to another SDK.
     private static readonly string[] InheritedSdkVariables = ["MSBuildExtensionsPath", "MSBuildSDKsPath", "MSBUILD_EXE_PATH"];
 
+    // Without an encoding, .NET uses the system code page in a Windows app that has no console.
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
     private readonly ILogger<ShellExecutor>? _logger;
     private readonly LoginEnvironment _loginEnvironment;
 
@@ -271,6 +274,9 @@ public partial class ShellExecutor : IShellExecutor
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = redirectInput,
+            StandardOutputEncoding = command.OutputEncoding ?? Utf8NoBom,
+            StandardErrorEncoding = command.OutputEncoding ?? Utf8NoBom,
+            StandardInputEncoding = redirectInput ? Utf8NoBom : null,
             UseShellExecute = false,
             CreateNoWindow = true
         };
