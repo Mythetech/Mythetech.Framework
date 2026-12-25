@@ -255,7 +255,7 @@ public class ShellProcessGroupTests
         ProcessGroupSupport.SkipOnNet10();
 
         var command = new ShellCommand { Command = "/bin/sh" }
-            .WithArgumentList("-c", "(trap 'echo got TERM' TERM; while :; do sleep 0.1; done) & echo $!; wait")
+            .WithArgumentList("-c", "(trap 'echo got TERM' TERM; echo ready; while :; do sleep 0.1; done) & echo $!; wait")
             .WithOwnProcessGroup();
         await using var process = await _executor.StartProcessAsync(command, TestContext.Current.CancellationToken);
         var lines = new ConcurrentQueue<string>();
@@ -263,8 +263,9 @@ public class ShellProcessGroupTests
         try
         {
             var childPid = await backgroundPid;
+            (await WhenTrueAsync(() => lines.Contains("ready"))).ShouldBeTrue();
 
-            await process.StopAsync(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+            await process.StopAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
             (await WhenTrueAsync(() => lines.Contains("got TERM"))).ShouldBeTrue();
             (await WhenTrueAsync(() => IsGone(childPid), GoneTimeout)).ShouldBeTrue();
