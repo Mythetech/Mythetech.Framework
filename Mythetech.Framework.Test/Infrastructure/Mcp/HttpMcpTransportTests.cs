@@ -42,9 +42,10 @@ public class HttpMcpTransportTests : IAsyncDisposable
     public async Task StartsOnConfiguredPort()
     {
         // Arrange
+        var port = TestPorts.Reserve();
         var options = new McpServerOptions
         {
-            HttpPort = 33330,
+            HttpPort = port,
             HttpPath = "/mcp"
         };
         _transport = new HttpMcpTransport(options);
@@ -54,17 +55,18 @@ public class HttpMcpTransportTests : IAsyncDisposable
 
         // Assert
         _transport.Endpoint.ShouldNotBeNull();
-        _transport.Endpoint.ShouldBe("http://localhost:33330/mcp");
-        _transport.ActualPort.ShouldBe(33330);
+        _transport.Endpoint.ShouldBe($"http://localhost:{port}/mcp");
+        _transport.ActualPort.ShouldBe(port);
     }
 
     [Fact(DisplayName = "HTTP transport falls back to another port when configured port is in use")]
     public async Task FallsBackToAnotherPort()
     {
         // Arrange - Start first transport on configured port
+        var port = TestPorts.Reserve();
         var options1 = new McpServerOptions
         {
-            HttpPort = 33331,
+            HttpPort = port,
             HttpPath = "/mcp"
         };
         var transport1 = new HttpMcpTransport(options1);
@@ -75,7 +77,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
             // Arrange - Try to start second transport on same port
             var options2 = new McpServerOptions
             {
-                HttpPort = 33331,
+                HttpPort = port,
                 HttpPath = "/mcp"
             };
             _transport = new HttpMcpTransport(options2);
@@ -84,9 +86,9 @@ public class HttpMcpTransportTests : IAsyncDisposable
             await _transport.StartAsync();
 
             // Assert - Should fall back to port + 1
-            _transport.ActualPort.ShouldNotBe(33331);
-            _transport.ActualPort.ShouldBe(33332);
-            _transport.Endpoint.ShouldBe("http://localhost:33332/mcp");
+            _transport.ActualPort.ShouldNotBe(port);
+            _transport.ActualPort.ShouldBe(port + 1);
+            _transport.Endpoint.ShouldBe($"http://localhost:{port + 1}/mcp");
         }
         finally
         {
@@ -97,17 +99,18 @@ public class HttpMcpTransportTests : IAsyncDisposable
     [Fact(DisplayName = "HTTP transport picks a free port when the configured port and every fallback are taken")]
     public async Task PicksFreePortWhenFallbacksAreTaken()
     {
+        var port = TestPorts.Reserve();
         var taken = new List<HttpMcpTransport>();
         try
         {
             for (var i = 0; i < 4; i++)
             {
-                var occupier = new HttpMcpTransport(new McpServerOptions { HttpPort = 33350, HttpPath = "/mcp" });
+                var occupier = new HttpMcpTransport(new McpServerOptions { HttpPort = port, HttpPath = "/mcp" });
                 await occupier.StartAsync();
                 taken.Add(occupier);
             }
 
-            _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = 33350, HttpPath = "/mcp" });
+            _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = port, HttpPath = "/mcp" });
             await _transport.StartAsync();
 
             _transport.ActualPort.ShouldNotBeNull();
@@ -124,7 +127,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
     [Fact(DisplayName = "HTTP transport refuses a request whose Origin isn't a URL with 403")]
     public async Task RefusesUnparseableOrigin()
     {
-        _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = 33341, HttpPath = "/mcp" });
+        _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = TestPorts.Reserve(), HttpPath = "/mcp" });
         await _transport.StartAsync();
         _httpClient = new HttpClient();
 
@@ -141,7 +144,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
     [Fact(DisplayName = "HTTP transport doesn't deliver a request from before a stop once it restarts")]
     public async Task DropsRequestQueuedBeforeStop()
     {
-        _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = 33342, HttpPath = "/mcp" });
+        _transport = new HttpMcpTransport(new McpServerOptions { HttpPort = TestPorts.Reserve(), HttpPath = "/mcp" });
         await _transport.StartAsync();
         _httpClient = new HttpClient();
 
@@ -165,7 +168,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33333,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp"
         };
         _transport = new HttpMcpTransport(options);
@@ -211,7 +214,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33334,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp"
         };
         _transport = new HttpMcpTransport(options);
@@ -240,7 +243,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33335,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp"
         };
         _transport = new HttpMcpTransport(options);
@@ -262,7 +265,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33336,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp"
         };
         _transport = new HttpMcpTransport(options);
@@ -283,7 +286,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33337,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp",
             ServerName = "TestServer",
             ServerVersion = "1.0.0"
@@ -352,7 +355,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33338,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp",
             ServerName = "TestServer",
             ServerVersion = "1.0.0"
@@ -416,7 +419,7 @@ public class HttpMcpTransportTests : IAsyncDisposable
         // Arrange
         var options = new McpServerOptions
         {
-            HttpPort = 33339,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp",
             ServerName = "TestServer",
             ServerVersion = "1.0.0"

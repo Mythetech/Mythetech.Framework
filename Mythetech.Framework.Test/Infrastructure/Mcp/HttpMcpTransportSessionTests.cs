@@ -40,7 +40,7 @@ public class HttpMcpTransportSessionTests : IAsyncDisposable
     [Fact(DisplayName = "Two clients initialize, list tools and call tools in turns without dropping each other")]
     public async Task TwoClientsTakeTurns()
     {
-        await StartServerAsync(33340);
+        await StartServerAsync();
         using var first = new TestMcpClient(_endpoint);
         using var second = new TestMcpClient(_endpoint);
 
@@ -69,7 +69,7 @@ public class HttpMcpTransportSessionTests : IAsyncDisposable
     [Fact(DisplayName = "Concurrent requests with the same id from two clients each get their own response")]
     public async Task SameRequestIdFromTwoClients()
     {
-        await StartServerAsync(33341);
+        await StartServerAsync();
         using var first = new TestMcpClient(_endpoint);
         using var second = new TestMcpClient(_endpoint);
         await first.InitializeAsync();
@@ -91,7 +91,7 @@ public class HttpMcpTransportSessionTests : IAsyncDisposable
     [Fact(DisplayName = "DELETE ends only the calling client's session")]
     public async Task DeleteEndsOnlyItsOwnSession()
     {
-        await StartServerAsync(33342);
+        await StartServerAsync();
         using var first = new TestMcpClient(_endpoint);
         using var second = new TestMcpClient(_endpoint);
         await first.InitializeAsync();
@@ -106,7 +106,7 @@ public class HttpMcpTransportSessionTests : IAsyncDisposable
     [Fact(DisplayName = "A request for an unknown session gets 404 so the client initializes again")]
     public async Task UnknownSessionReturns404()
     {
-        await StartServerAsync(33343);
+        await StartServerAsync();
         using var client = new TestMcpClient(_endpoint);
         await client.InitializeAsync();
 
@@ -122,7 +122,7 @@ public class HttpMcpTransportSessionTests : IAsyncDisposable
     public async Task SlowCallDoesNotBlockOtherClients()
     {
         var gate = new ToolGate();
-        await StartServerAsync(33344, services => services.AddSingleton(gate).AddMcpTool<GatedTestTool>());
+        await StartServerAsync(services => services.AddSingleton(gate).AddMcpTool<GatedTestTool>());
         using var first = new TestMcpClient(_endpoint);
         using var second = new TestMcpClient(_endpoint);
         await first.InitializeAsync();
@@ -143,8 +143,9 @@ public class HttpMcpTransportSessionTests : IAsyncDisposable
         slow.Body.GetProperty("result").GetRawText().ShouldContain("released");
     }
 
-    private async Task StartServerAsync(int port, Action<IServiceCollection>? configure = null)
+    private async Task StartServerAsync(Action<IServiceCollection>? configure = null)
     {
+        var port = TestPorts.Reserve();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IMessageBus>(sp => new InMemoryMessageBus(
