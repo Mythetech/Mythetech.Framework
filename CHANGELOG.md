@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.24.3] - 2026-12-24
+
+### Added
+
+- `ShellCommand.OutputEncoding` and `WithOutputEncoding(Encoding)` choose how a command's output is read when it isn't UTF-8
+- `SecretManagerState.SetSecretAsync(key, value)` saves a secret with the current manager and drops the cached copy
+
+### Changed
+
+- Desktop, on Windows: `ShellExecutor` reads a command's output as UTF-8 instead of in the system code page, so accented letters from tools that write UTF-8, such as git, gh and node, come through. Plain ASCII output reads the same as before
+  - A program that writes in the system code page was read correctly before, and now shows a replacement character for each accented letter. Set `OutputEncoding` for it, or switch it to UTF-8 if it can, as Python does with `PYTHONUTF8=1`
+  - A program that writes in the console's older code page, as many built-in Windows commands do, was misread before and still is. `OutputEncoding` fixes that too
+- Generated `[ToolRequest]` tools have no time limit of their own, so the MCP server's Tool Timeout setting (60 seconds by default) decides. They used to stop waiting at 30 seconds whatever the setting. An app that calls a tool through `McpToolInvoker` should pass a cancellation token if it wants a limit. Rebuild with `Mythetech.Framework.AI.Generator` 0.24.3 to get this
+
+### Fixed
+
+- Desktop, on Windows: `ShellExecutor` writes a command's input as UTF-8, without a byte order mark. It used the system code page, so a patch piped to `git apply` could commit damaged accented letters
+- Desktop: a failed update download shows an error and a Retry button in `UpdateProgressDialog`, and a Retry button in `UpdateNotificationBanner`. Both kept showing the download as running
+- Desktop: a failed update check in the Updates settings says so instead of "You're running the latest version!", and doesn't count as the last check
+- Desktop: "Restart to Update" in the Updates settings asks `IUpdateRestartGuard`. 0.24.2 missed that button
+- Desktop: `ShowFolderAsync` on macOS shows an app bundle, or a link to one, in Finder instead of starting the app
+- Desktop: `ShowFileAsync` and `ShowFolderAsync` handle a quote in a path on macOS and a space or a quote on Linux
+- A plugin that is deleted and installed again stays on after a restart. Deleting it left it in the saved list of disabled plugins
+- A secret changed in the Secret Manager dialog is used at once. With a manager that can't list its secrets, such as the system keychain, the old value stayed until a restart
+- Desktop: a 1Password item without a password field returns its credential, or else its first concealed field. An API Credential item could return its username
+- Desktop, on Linux:
+  - A secret name can contain spaces
+  - Test Connection works. It always failed
+  - Reading a secret that doesn't exist returns `NotFound` instead of `Unknown`. `secret-tool` answers the same way when the prompt to unlock the keyring is dismissed, so that returns `NotFound` too
+- Desktop, on Windows: a secret over 1,280 characters, the most Credential Manager holds, is refused with that reason instead of an error number
+- Pressing Space on a focused `MtSwitch` toggles it. It toggled twice, so nothing changed
+
+### Notes
+
+- `Mythetech.Framework`, `Mythetech.Framework.Desktop` and `Mythetech.Framework.AI.Generator` move to `0.24.3`. `Mythetech.Framework.WebAssembly` stays at `0.24.0`
+
 ## [0.24.2] - 2026-12-24
 
 ### Added
