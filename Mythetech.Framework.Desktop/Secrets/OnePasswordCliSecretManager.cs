@@ -305,7 +305,7 @@ public class OnePasswordCliSecretManager : ISecretManager, ISecretSearcher, ISec
         return edited.ExitCode == 0 ? SecretOperationResult.Ok() : MapWriteFailure(key, "store", edited);
     }
 
-    // Matches the field ExtractPasswordValue reads, so a stored value reads back through GetSecretAsync.
+    // Matches the field ExtractSecretValue prefers, so a stored value reads back through GetSecretAsync.
     private static JsonObject? FindPasswordField(JsonObject item) =>
         (item["fields"] as JsonArray)?
             .OfType<JsonObject>()
@@ -489,11 +489,7 @@ public class OnePasswordCliSecretManager : ISecretManager, ISecretSearcher, ISec
             string? value = null;
             if (hasFields && fieldsProp.ValueKind == JsonValueKind.Array)
             {
-                value = ExtractPasswordValue(fieldsProp);
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    value = ExtractFirstFieldValue(fieldsProp);
-                }
+                value = ExtractSecretValue(fieldsProp);
             }
 
             return new Secret
@@ -513,40 +509,22 @@ public class OnePasswordCliSecretManager : ISecretManager, ISecretSearcher, ISec
         }
     }
     
-    private string? ExtractPasswordValue(JsonElement fields)
-    {
-        if (fields.ValueKind != JsonValueKind.Array) return null;
-        
-        foreach (var field in fields.EnumerateArray())
-        {
-            if (field.TryGetProperty("id", out var idProp) && 
-                idProp.GetString() == "password" &&
-                field.TryGetProperty("value", out var valueProp))
-            {
-                return valueProp.GetString();
-            }
-        }
-        
-        return null;
-    }
-    
-    private string? ExtractFirstFieldValue(JsonElement fields)
-    {
-        if (fields.ValueKind != JsonValueKind.Array) return null;
-        
-        foreach (var field in fields.EnumerateArray())
-        {
-            if (field.TryGetProperty("value", out var valueProp))
-            {
-                var value = valueProp.GetString();
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    return value;
-                }
-            }
-        }
-        
-        return null;
-    }
+    // An API Credential item lists its username before its credential and has no password field.
+    private static string? ExtractSecretValue(JsonElement fields) =>
+        FirstValue(fields, field => HasText(field, "id", "password"))
+        ?? FirstValue(fields, field => HasText(field, "id", "credential"))
+        ?? FirstValue(fields, field => HasText(field, "type", "CONCEALED"))
+        ?? FirstValue(fields, _ => true);
+
+    private static string? FirstValue(JsonElement fields, Func<JsonElement, bool> matches) =>
+        fields.EnumerateArray()
+            .Where(field => matches(field) && field.TryGetProperty("value", out _))
+            .Select(field => field.GetProperty("value").GetString())
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
+    private static bool HasText(JsonElement field, string property, string text) =>
+        field.TryGetProperty(property, out var value) &&
+        value.ValueKind == JsonValueKind.String &&
+        value.GetString() == text;
 }
 

@@ -86,6 +86,26 @@ public class OnePasswordCliSecretManagerTests
         _runner.Calls.Single().StandardInput.ShouldBeNull();
     }
 
+    [Theory(DisplayName = "GetSecretAsync on an item with no password field prefers its credential, then its first concealed field")]
+    [InlineData("""{ "id": "credential", "type": "CONCEALED", "value": "the-secret" }""")]
+    [InlineData("""{ "id": "x7f3", "type": "CONCEALED", "label": "token", "value": "the-secret" }""")]
+    [InlineData("""{ "id": "x7f3", "type": "CONCEALED", "value": "other" }, { "id": "credential", "type": "STRING", "value": "the-secret" }""")]
+    public async Task GetSecretAsync_NoPasswordField_DoesNotReturnTheUsername(string secretFields)
+    {
+        _runner.On("item get", Succeeded($$"""
+            {
+              "id": "abc123",
+              "title": "Aion connection 1",
+              "category": "API_CREDENTIAL",
+              "fields": [{ "id": "username", "type": "STRING", "value": "ada" }, {{secretFields}}]
+            }
+            """));
+
+        var result = await _manager.GetSecretAsync(Key, TestContext.Current.CancellationToken);
+
+        result.Value.ShouldNotBeNull().Value.ShouldBe("the-secret");
+    }
+
     [Fact(DisplayName = "GetSecretAsync maps a missing item to NotFound")]
     public async Task GetSecretAsync_MissingItem_ReturnsNotFound()
     {
