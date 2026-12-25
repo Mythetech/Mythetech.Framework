@@ -5,6 +5,7 @@ using MudBlazor.Services;
 using Mythetech.Framework.Desktop.Updates;
 using Mythetech.Framework.Desktop.Updates.Components;
 using Mythetech.Framework.Desktop.Updates.Events;
+using Mythetech.Framework.Infrastructure.Commands;
 using Mythetech.Framework.Infrastructure.MessageBus;
 using NSubstitute;
 using Shouldly;
@@ -70,6 +71,41 @@ public class UpdateFailureTests : BunitContext
         await cut.InvokeAsync(() => Consume(cut.Instance, new UpdateDownloadFailed(Update, new IOException("offline"))));
 
         cut.FindAll("button:contains('Retry')").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A failed check is not reported as the latest version")]
+    public async Task Settings_CheckFails_DoesNotClaimTheLatestVersion()
+    {
+        var cut = Render<UpdateSettingsEndingContent>();
+        _updates.CheckForUpdatesAsync(Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            await Consume(cut.Instance, new UpdateCheckStarted());
+            await Consume(cut.Instance, new UpdateCheckFailed(new IOException("offline")));
+            await Consume(cut.Instance, new UpdateCheckCompleted(null));
+        });
+
+        await cut.Find("button:contains('Check for Updates')").ClickAsync(new());
+
+        await _bus.Received(1).PublishAsync(Arg.Is<AddNotification>(n => n.Severity == Severity.Error));
+        await _bus.DidNotReceive().PublishAsync(Arg.Is<AddNotification>(n => n.Severity == Severity.Info));
+        cut.Markup.ShouldNotContain("Last checked");
+    }
+
+    [Fact(DisplayName = "A check that works after a failed one reports the latest version")]
+    public async Task Settings_CheckWorksAfterAFailure_ReportsTheLatestVersion()
+    {
+        var cut = Render<UpdateSettingsEndingContent>();
+        await cut.InvokeAsync(() => Consume(cut.Instance, new UpdateCheckFailed(new IOException("offline"))));
+        _updates.CheckForUpdatesAsync(Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            await Consume(cut.Instance, new UpdateCheckStarted());
+            await Consume(cut.Instance, new UpdateCheckCompleted(null));
+        });
+
+        await cut.Find("button:contains('Check for Updates')").ClickAsync(new());
+
+        await _bus.Received(1).PublishAsync(Arg.Is<AddNotification>(n => n.Severity == Severity.Info));
+        cut.Markup.ShouldContain("Last checked");
     }
 
     private void FailDownloadsOf<TComponent>(IRenderedComponent<TComponent> cut) where TComponent : Microsoft.AspNetCore.Components.IComponent =>

@@ -7,6 +7,7 @@
 @namespace Mythetech.Framework.Desktop.Updates.Components
 @implements IConsumer<UpdateCheckStarted>
 @implements IConsumer<UpdateCheckCompleted>
+@implements IConsumer<UpdateCheckFailed>
 @implements IConsumer<UpdateAvailable>
 @implements IConsumer<UpdateDownloadProgress>
 @implements IConsumer<UpdateDownloadCompleted>
@@ -90,6 +91,7 @@
 
 @code {
     private bool _isChecking;
+    private bool _checkFailed;
     private DateTime? _lastChecked;
     private bool _isDownloading;
     private int _progress;
@@ -99,6 +101,7 @@
     {
         MessageBus.Subscribe<UpdateCheckStarted>(this);
         MessageBus.Subscribe<UpdateCheckCompleted>(this);
+        MessageBus.Subscribe<UpdateCheckFailed>(this);
         MessageBus.Subscribe<UpdateAvailable>(this);
         MessageBus.Subscribe<UpdateDownloadProgress>(this);
         MessageBus.Subscribe<UpdateDownloadCompleted>(this);
@@ -110,6 +113,7 @@
         return InvokeAsync(() =>
         {
             _isChecking = true;
+            _checkFailed = false;
             StateHasChanged();
         });
     }
@@ -119,9 +123,18 @@
         return InvokeAsync(() =>
         {
             _isChecking = false;
-            _lastChecked = DateTime.UtcNow;
+            if (!_checkFailed)
+            {
+                _lastChecked = DateTime.UtcNow;
+            }
             StateHasChanged();
         });
+    }
+
+    // The service publishes UpdateCheckCompleted after this one too.
+    Task IConsumer<UpdateCheckFailed>.Consume(UpdateCheckFailed message)
+    {
+        return InvokeAsync(() => _checkFailed = true);
     }
 
     Task IConsumer<UpdateAvailable>.Consume(UpdateAvailable message)
@@ -190,7 +203,13 @@
         {
             await UpdateService.CheckForUpdatesAsync();
 
-            if (UpdateService.AvailableUpdate is not null)
+            if (_checkFailed)
+            {
+                await MessageBus.PublishAsync(new AddNotification(
+                    "Couldn't check for updates. Check your connection and try again.",
+                    Severity.Error));
+            }
+            else if (UpdateService.AvailableUpdate is not null)
             {
                 await MessageBus.PublishAsync(new AddNotification(
                     $"Update available: v{UpdateService.AvailableUpdate.TargetVersion}",
@@ -215,6 +234,7 @@
     {
         MessageBus.Unsubscribe<UpdateCheckStarted>(this);
         MessageBus.Unsubscribe<UpdateCheckCompleted>(this);
+        MessageBus.Unsubscribe<UpdateCheckFailed>(this);
         MessageBus.Unsubscribe<UpdateAvailable>(this);
         MessageBus.Unsubscribe<UpdateDownloadProgress>(this);
         MessageBus.Unsubscribe<UpdateDownloadCompleted>(this);
