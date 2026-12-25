@@ -41,7 +41,7 @@ public class ShowFileService : IShowFileService
             }
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
             {
-                process = Process.Start("open", $"-R \"{fullPath}\"");
+                process = Process.Start("open", ["-R", fullPath]);
             }
             else
             {
@@ -49,7 +49,7 @@ public class ShowFileService : IShowFileService
                 if (string.IsNullOrEmpty(directory))
                     throw new InvalidOperationException("Could not determine directory for file path.");
 
-                process = Process.Start("xdg-open", directory);
+                process = Process.Start("xdg-open", [directory]);
             }
 
             process?.Dispose();
@@ -61,6 +61,16 @@ public class ShowFileService : IShowFileService
         }
 
         return Task.CompletedTask;
+    }
+
+    // macOS starts an app bundle, or a link that leads to one, when asked to open it.
+    internal static ProcessStartInfo MacOpenFolder(string fullPath)
+    {
+        var folder = Path.TrimEndingDirectorySeparator(fullPath);
+        var target = Directory.ResolveLinkTarget(folder, returnFinalTarget: true)?.FullName ?? folder;
+        var isAppBundle = Path.TrimEndingDirectorySeparator(target).EndsWith(".app", StringComparison.OrdinalIgnoreCase);
+
+        return new ProcessStartInfo("open", isAppBundle ? ["-R", fullPath] : [fullPath]);
     }
 
     /// <inheritdoc />
@@ -87,11 +97,11 @@ public class ShowFileService : IShowFileService
             }
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
             {
-                process = Process.Start("open", $"\"{fullPath}\"");
+                process = Process.Start(MacOpenFolder(fullPath));
             }
             else
             {
-                process = Process.Start("xdg-open", fullPath);
+                process = Process.Start("xdg-open", [fullPath]);
             }
 
             process?.Dispose();
