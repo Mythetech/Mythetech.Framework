@@ -178,7 +178,13 @@ internal static class McpToolEmitter
             var resultFactory = tool.IsToolResult ? "FromToolResult" : "Json";
 
             sb.AppendLine($"        var request = new {tool.TypeName}({constructorArgs});");
-            sb.AppendLine($"        var result = await _messageBus.SendAsync<{tool.TypeName}, {tool.ResponseTypeName}>(request);");
+            // The MCP server applies its Tool Timeout setting around this call, so the bus's own 30 seconds must not end it first.
+            sb.AppendLine("        var configuration = new global::Mythetech.Framework.Infrastructure.MessageBus.QueryConfiguration");
+            sb.AppendLine("        {");
+            sb.AppendLine("            Timeout = global::System.Threading.Timeout.InfiniteTimeSpan,");
+            sb.AppendLine("            CancellationToken = cancellationToken");
+            sb.AppendLine("        };");
+            sb.AppendLine($"        var result = await _messageBus.SendAsync<{tool.TypeName}, {tool.ResponseTypeName}>(request, configuration);");
             sb.AppendLine($"        return McpToolResult.{resultFactory}(result);");
         }
         else

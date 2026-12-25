@@ -6,6 +6,7 @@
 @namespace Mythetech.Framework.Desktop.Updates.Components
 @implements IConsumer<UpdateDownloadProgress>
 @implements IConsumer<UpdateDownloadCompleted>
+@implements IConsumer<UpdateDownloadFailed>
 @implements IDisposable
 @inject IMessageBus MessageBus
 @inject IUpdateService UpdateService
@@ -45,6 +46,12 @@
                         </MudText>
                     </MudStack>
                 }
+                else if (_downloadFailed)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">
+                        The update couldn't be downloaded. Check your connection and try again.
+                    </MudAlert>
+                }
                 else if (_update.IsDownloaded)
                 {
                     <MudAlert Severity="Severity.Success" Dense="true">
@@ -68,7 +75,7 @@
         }
         else if (!_isDownloading && _update is not null)
         {
-            <MtButton Text="Download"
+            <MtButton Text="@(_downloadFailed ? "Retry" : "Download")"
                     Color="Color.Primary"
                     OnClick="Download" />
         }
@@ -81,6 +88,7 @@
 
     private UpdateInfo? _update;
     private bool _isDownloading;
+    private bool _downloadFailed;
     private int _progress;
 
     protected override void OnInitialized()
@@ -89,6 +97,7 @@
 
         MessageBus.Subscribe<UpdateDownloadProgress>(this);
         MessageBus.Subscribe<UpdateDownloadCompleted>(this);
+        MessageBus.Subscribe<UpdateDownloadFailed>(this);
     }
 
     Task IConsumer<UpdateDownloadProgress>.Consume(UpdateDownloadProgress message)
@@ -106,7 +115,18 @@
         return InvokeAsync(() =>
         {
             _isDownloading = false;
+            _downloadFailed = false;
             _update = message.Update;
+            StateHasChanged();
+        });
+    }
+
+    Task IConsumer<UpdateDownloadFailed>.Consume(UpdateDownloadFailed message)
+    {
+        return InvokeAsync(() =>
+        {
+            _isDownloading = false;
+            _downloadFailed = true;
             StateHasChanged();
         });
     }
@@ -114,6 +134,8 @@
     private async Task Download()
     {
         _isDownloading = true;
+        _downloadFailed = false;
+        _progress = 0;
 
         try
         {
@@ -122,6 +144,7 @@
         catch
         {
             _isDownloading = false;
+            _downloadFailed = true;
         }
     }
 
@@ -136,5 +159,6 @@
     {
         MessageBus.Unsubscribe<UpdateDownloadProgress>(this);
         MessageBus.Unsubscribe<UpdateDownloadCompleted>(this);
+        MessageBus.Unsubscribe<UpdateDownloadFailed>(this);
     }
 }

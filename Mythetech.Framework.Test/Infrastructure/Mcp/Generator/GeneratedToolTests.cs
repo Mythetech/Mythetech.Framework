@@ -188,6 +188,21 @@ public class GeneratedToolTests : IDisposable
         TextOf(disabled).ShouldBe("Tool 'get_test_echo' is disabled");
     }
 
+    [Fact(DisplayName = "A generated tool leaves the time limit to its caller and passes on the cancellation token")]
+    public async Task RequestHasNoTimeLimitOfItsOwn()
+    {
+        var bus = Substitute.For<IMessageBus>();
+        using var caller = new CancellationTokenSource();
+        bus.SendAsync<GetTestEcho, TestEcho>(Arg.Any<GetTestEcho>(), Arg.Any<QueryConfiguration>())
+            .Returns(new TestEcho("hi", 1));
+
+        await new GetTestEchoMcpTool(bus).ExecuteAsync(new GetTestEchoMcpInput(), caller.Token);
+
+        await bus.Received(1).SendAsync<GetTestEcho, TestEcho>(
+            Arg.Any<GetTestEcho>(),
+            Arg.Is<QueryConfiguration>(c => c.Timeout == Timeout.InfiniteTimeSpan && c.CancellationToken == caller.Token));
+    }
+
     private Dictionary<string, Dictionary<string, object>> GetSchemaProperties(string toolName)
     {
         var schema = (Dictionary<string, object>)_registry.GetTool(toolName)!.InputSchema!;

@@ -431,6 +431,9 @@ public class PluginState : IDisposable
             RefreshPluginSnapshot();
         }
 
+        // Disabling it above saved it as disabled, which would turn it off again if it is reinstalled.
+        await PersistStateAsync();
+
         if (_storageFactory is not null)
         {
             try

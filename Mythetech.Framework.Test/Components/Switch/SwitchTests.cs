@@ -31,6 +31,17 @@ public class SwitchTests : BunitContext
         input.GetAttribute("checked").ShouldBeNull();
     }
 
+    // The interceptor stops the browser's own toggle on Space, but only inside an element with its target class.
+    [Fact(DisplayName = "The key interceptor targets the element around the switch's input")]
+    public void Switch_KeyInterceptor_TargetsTheInput()
+    {
+        var cut = Render<MtSwitch<bool>>();
+
+        var options = JSInterop.Invocations["mudKeyInterceptor.connect"].Single().Arguments
+            .OfType<KeyInterceptorOptions>().Single();
+        cut.FindAll($".{options.TargetClass} input").Count.ShouldBe(1);
+    }
+
     [Fact(DisplayName = "Switch input element has onchange handler")]
     public void Switch_InputElement_HasOnChangeHandler()
     {

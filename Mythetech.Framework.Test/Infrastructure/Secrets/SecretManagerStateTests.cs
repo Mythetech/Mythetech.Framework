@@ -582,6 +582,85 @@ public class SecretManagerStateTests
         await _mockManager.DidNotReceive().GetSecretAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "SetSecretAsync_CachedSecret_IsReadAgainFromTheManager")]
+    public async Task SetSecretAsync_CachedSecret_IsReadAgainFromTheManager()
+    {
+        RegisterWritableManager();
+        await _state.SetSecretAsync("token", "old");
+        (await _state.GetSecretAsync("token")).Value!.Value.ShouldBe("old");
+
+        (await _state.SetSecretAsync("Token", "new")).Success.ShouldBeTrue();
+
+        (await _state.GetSecretAsync("Token")).Value!.Value.ShouldBe("new");
+    }
+
+    [Fact(DisplayName = "SetSecretAsync_ByName_DropsTheSecretCachedUnderItsId")]
+    public async Task SetSecretAsync_ByName_DropsTheSecretCachedUnderItsId()
+    {
+        var manager = RegisterWritableManager();
+        manager.GetSecretAsync("id1", Arg.Any<CancellationToken>())
+            .Returns(SecretOperationResult<Secret>.Ok(new Secret { Key = "id1", Name = "My Token", Value = "old" }));
+        await _state.GetSecretAsync("id1");
+
+        await _state.SetSecretAsync("My Token", "new");
+
+        _state.Secrets.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SetSecretAsync_WhileARead_DoesNotCacheTheOldValue")]
+    public async Task SetSecretAsync_WhileARead_DoesNotCacheTheOldValue()
+    {
+        var manager = RegisterWritableManager();
+        var slowRead = new TaskCompletionSource<SecretOperationResult<Secret>>();
+        manager.GetSecretAsync("token", Arg.Any<CancellationToken>()).Returns(slowRead.Task);
+        var reading = _state.GetSecretAsync("token");
+
+        await _state.SetSecretAsync("token", "new");
+        slowRead.SetResult(SecretOperationResult<Secret>.Ok(new Secret { Key = "token", Value = "old" }));
+        await reading;
+
+        _state.Secrets.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SetSecretAsync_ManagerRefuses_ReportsItAndKeepsTheCache")]
+    public async Task SetSecretAsync_ManagerRefuses_ReportsItAndKeepsTheCache()
+    {
+        var manager = RegisterWritableManager();
+        await _state.SetSecretAsync("token", "old");
+        await _state.GetSecretAsync("token");
+        ((ISecretWriter)manager).SetSecretAsync("token", "new", Arg.Any<CancellationToken>())
+            .Returns(SecretOperationResult.Fail("locked", SecretOperationErrorKind.AccessDenied));
+
+        (await _state.SetSecretAsync("token", "new")).ErrorKind.ShouldBe(SecretOperationErrorKind.AccessDenied);
+
+        _state.Secrets.Single().Value.ShouldBe("old");
+    }
+
+    [Fact(DisplayName = "SetSecretAsync_ManagerCannotWrite_ReturnsNotSupported")]
+    public async Task SetSecretAsync_ManagerCannotWrite_ReturnsNotSupported()
+    {
+        _state.RegisterManager(_mockManager);
+
+        (await _state.SetSecretAsync("token", "value")).ErrorKind.ShouldBe(SecretOperationErrorKind.NotSupported);
+    }
+
+    private ISecretManager RegisterWritableManager()
+    {
+        var stored = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var manager = Substitute.For<ISecretManager, ISecretWriter>();
+        manager.Name.Returns("Writable");
+        ((ISecretWriter)manager).SetSecretAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                stored[call.ArgAt<string>(0)] = call.ArgAt<string>(1);
+                return SecretOperationResult.Ok();
+            });
+        manager.GetSecretAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => SecretOperationResult<Secret>.Ok(new Secret { Key = call.ArgAt<string>(0), Value = stored[call.ArgAt<string>(0)] }));
+        _state.RegisterManager(manager);
+        return manager;
+    }
+
     [Fact(DisplayName = "GetSecretAsync_CachedWithValue_DoesNotFetch")]
     public async Task GetSecretAsync_CachedWithValue_DoesNotFetch()
     {

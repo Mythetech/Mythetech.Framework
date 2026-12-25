@@ -23,6 +23,22 @@ public class PluginStateRegistrationTests
         _state.Plugins.Count.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "A deleted plugin is no longer saved as disabled")]
+    public async Task RemovePluginAsync_EnabledPlugin_IsNotLeftInTheDisabledList()
+    {
+        var saved = new List<HashSet<string>>();
+        var provider = Substitute.For<IPluginStateProvider>();
+        provider.SaveDisabledPluginsAsync(Arg.Do<HashSet<string>>(saved.Add)).Returns(Task.CompletedTask);
+        _state.SetStateProvider(provider);
+        await _state.RegisterPluginAsync(CreatePlugin("kept", new Version(1, 0, 0)));
+        await _state.RegisterPluginAsync(CreatePlugin("deleted", new Version(1, 0, 0)));
+        await _state.DisablePluginAsync("kept");
+
+        await _state.RemovePluginAsync("deleted");
+
+        saved[^1].ShouldBe(["kept"]);
+    }
+
     [Fact(DisplayName = "ReplacePluginAsync with an older version replaces")]
     public async Task ReplacePluginAsync_OlderVersion_Replaces()
     {

@@ -69,6 +69,20 @@ public class UpdateRestartGuardTests : BunitContext
         updates.DidNotReceive().ApplyUpdateAndRestart();
     }
 
+    [Fact(DisplayName = "The update settings ask before they restart, and can ask again after a refusal")]
+    public async Task Settings_AsksEachTime()
+    {
+        var updates = DownloadedUpdate();
+        updates.TryApplyUpdateAndRestartAsync().Returns(false);
+        var cut = Render<UpdateSettingsEndingContent>();
+
+        await cut.Find("button:contains('Restart to Update')").ClickAsync(new());
+        await cut.Find("button:contains('Restart to Update')").ClickAsync(new());
+
+        await updates.Received(2).TryApplyUpdateAndRestartAsync();
+        updates.DidNotReceive().ApplyUpdateAndRestart();
+    }
+
     private VelopackUpdateService Service() => new(
         Options.Create(new UpdateServiceOptions { UpdateUrl = "https://updates.example.invalid" }),
         Substitute.For<IMessageBus>(),

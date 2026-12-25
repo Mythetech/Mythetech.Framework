@@ -31,7 +31,7 @@ public sealed class HttpMcpTransportTokenTests : IAsyncDisposable
     [Fact(DisplayName = "Request_without_a_token_is_refused_with_401_and_a_bearer_challenge")]
     public async Task Request_without_a_token_is_refused_with_401_and_a_bearer_challenge()
     {
-        await StartAsync(33360, withToken: true);
+        await StartAsync(withToken: true);
 
         using var response = await PostAsync(authorization: null);
 
@@ -42,7 +42,7 @@ public sealed class HttpMcpTransportTokenTests : IAsyncDisposable
     [Fact(DisplayName = "Request_with_the_wrong_token_is_refused")]
     public async Task Request_with_the_wrong_token_is_refused()
     {
-        await StartAsync(33361, withToken: true);
+        await StartAsync(withToken: true);
 
         using var response = await PostAsync(new AuthenticationHeaderValue("Bearer", "not-the-token"));
 
@@ -52,7 +52,7 @@ public sealed class HttpMcpTransportTokenTests : IAsyncDisposable
     [Fact(DisplayName = "Request_with_the_token_reaches_the_server")]
     public async Task Request_with_the_token_reaches_the_server()
     {
-        await StartAsync(33362, withToken: true);
+        await StartAsync(withToken: true);
         _transport!.BearerToken.ShouldNotBeNullOrEmpty();
 
         using var response = await PostAndAnswerAsync(new AuthenticationHeaderValue("Bearer", _transport.BearerToken));
@@ -63,7 +63,7 @@ public sealed class HttpMcpTransportTokenTests : IAsyncDisposable
     [Fact(DisplayName = "Preflight_is_answered_without_a_token_and_allows_the_Authorization_header")]
     public async Task Preflight_is_answered_without_a_token_and_allows_the_Authorization_header()
     {
-        await StartAsync(33363, withToken: true);
+        await StartAsync(withToken: true);
 
         using var request = new HttpRequestMessage(HttpMethod.Options, _transport!.Endpoint);
         using var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
@@ -75,7 +75,7 @@ public sealed class HttpMcpTransportTokenTests : IAsyncDisposable
     [Fact(DisplayName = "Without_a_token_file_requests_are_accepted_as_before")]
     public async Task Without_a_token_file_requests_are_accepted_as_before()
     {
-        await StartAsync(33364, withToken: false);
+        await StartAsync(withToken: false);
         _transport!.BearerToken.ShouldBeNull();
 
         using var response = await PostAndAnswerAsync(authorization: null);
@@ -83,11 +83,11 @@ public sealed class HttpMcpTransportTokenTests : IAsyncDisposable
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    private async Task StartAsync(int port, bool withToken)
+    private async Task StartAsync(bool withToken)
     {
         _transport = new HttpMcpTransport(new McpServerOptions
         {
-            HttpPort = port,
+            HttpPort = TestPorts.Reserve(),
             HttpPath = "/mcp",
             HttpTokenFilePath = withToken ? Path.Combine(_directory, "http-token") : null,
         });

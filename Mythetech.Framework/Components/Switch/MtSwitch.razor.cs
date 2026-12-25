@@ -127,7 +127,7 @@ public partial class MtSwitch<T> : MudBooleanInput<T>
         if (firstRender)
         {
             var options = new KeyInterceptorOptions(
-                "mud-switch-base",
+                "mud-switch-base-m3",
                 [
                     new("ArrowUp", preventDown: "key+none"),
                     new("ArrowDown", preventDown: "key+none"),
