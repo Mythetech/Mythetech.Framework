@@ -259,8 +259,7 @@ public class ShellProcessGroupTests
             .WithOwnProcessGroup();
         await using var process = await _executor.StartProcessAsync(command, TestContext.Current.CancellationToken);
         var lines = new ConcurrentQueue<string>();
-        process.OutputReceived += lines.Enqueue;
-        var backgroundPid = FirstPidPrinted(process);
+        var backgroundPid = FirstPidPrinted(process, lines.Enqueue);
         try
         {
             var childPid = await backgroundPid;
@@ -288,8 +287,7 @@ public class ShellProcessGroupTests
             .WithOwnProcessGroup();
         await using var process = await _executor.StartProcessAsync(command, TestContext.Current.CancellationToken);
         var printed = new PrintedPids();
-        process.OutputReceived += printed.Collect;
-        var backgroundPid = FirstPidPrinted(process);
+        var backgroundPid = FirstPidPrinted(process, printed.Collect);
         try
         {
             var escapedPid = await backgroundPid;
@@ -396,8 +394,7 @@ public class ShellProcessGroupTests
             .WithOwnProcessGroup();
         await using var process = await _executor.StartProcessAsync(command, TestContext.Current.CancellationToken);
         var printed = new PrintedPids();
-        process.OutputReceived += printed.Collect;
-        var backgroundPid = FirstPidPrinted(process);
+        var backgroundPid = FirstPidPrinted(process, printed.Collect);
         try
         {
             var escapedPid = await backgroundPid;
@@ -560,7 +557,7 @@ public class ShellProcessGroupTests
         ProcessGroupSupport.SkipOnNet10();
 
         var command = new ShellCommand { Command = "/bin/sh" }
-            .WithArgumentList("-c", "sleep 60 & echo $!; exit 3")
+            .WithArgumentList("-c", "sleep 60 & echo $!; read line; exit 3")
             .WithOwnProcessGroup();
         await using var process = await _executor.StartProcessAsync(command, TestContext.Current.CancellationToken);
         var exited = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -569,6 +566,7 @@ public class ShellProcessGroupTests
         try
         {
             await backgroundPid;
+            await process.WriteInputAsync("exit\n", TestContext.Current.CancellationToken);
 
             var exitCode = await exited.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
@@ -756,11 +754,13 @@ public class ShellProcessGroupTests
         return process;
     }
 
-    private static Task<int> FirstPidPrinted(IShellProcess process)
+    // Lines printed before the first handler subscribes go to that handler alone, so a test that also reads them passes onLine.
+    private static Task<int> FirstPidPrinted(IShellProcess process, Action<string>? onLine = null)
     {
         var pid = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         process.OutputReceived += line =>
         {
+            onLine?.Invoke(line);
             if (int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
                 pid.TrySetResult(value);
         };
