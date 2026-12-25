@@ -63,6 +63,24 @@ public class NativeSecretManagerTests
         result.ErrorKind.ShouldBe(succeeds ? null : SecretOperationErrorKind.ConnectionFailed);
     }
 
+    [Theory(DisplayName = "Windows: a secret Credential Manager can't hold is refused with the reason")]
+    [InlineData(1280, true)]
+    [InlineData(1281, false)]
+    public void CheckWindowsLength_RefusesWhatDoesNotFit(int length, bool fits)
+    {
+        var refusal = NativeSecretManager.CheckWindowsLength(new string('x', length));
+
+        if (fits)
+        {
+            refusal.ShouldBeNull();
+        }
+        else
+        {
+            refusal.ShouldNotBeNull().ErrorMessage.ShouldNotBeNull().ShouldContain("1280");
+            refusal.ErrorKind.ShouldBe(SecretOperationErrorKind.Unknown);
+        }
+    }
+
     private static NativeSecretManager Manager(string tool) => new(Service) { SecretTool = tool };
 
     private static void SkipOnWindows() =>

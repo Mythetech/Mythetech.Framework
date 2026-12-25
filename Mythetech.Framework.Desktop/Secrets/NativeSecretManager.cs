@@ -14,6 +14,9 @@ namespace Mythetech.Framework.Desktop.Secrets;
 /// </summary>
 public class NativeSecretManager : ISecretManager, ISecretWriter
 {
+    // CRED_MAX_CREDENTIAL_BLOB_SIZE is 2,560 bytes, and a value is stored as UTF-16.
+    private const int MaxWindowsSecretLength = 2560 / sizeof(char);
+
     private readonly string _serviceName;
     private readonly bool _useLinuxCliFallback;
 
@@ -448,6 +451,11 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
 
     private SecretOperationResult SetSecretWindows(string key, string value)
     {
+        if (CheckWindowsLength(value) is { } refusal)
+        {
+            return refusal;
+        }
+
         var targetName = GetWindowsTargetName(key);
         var passwordBytes = Encoding.Unicode.GetBytes(value);
 
@@ -517,6 +525,13 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
         // If we got here without an exception, the API is available
         return SecretOperationResult.Ok();
     }
+
+    internal static SecretOperationResult? CheckWindowsLength(string value) =>
+        value.Length <= MaxWindowsSecretLength
+            ? null
+            : SecretOperationResult.Fail(
+                $"Windows Credential Manager holds secrets of up to {MaxWindowsSecretLength} characters, and this one has {value.Length}.",
+                SecretOperationErrorKind.Unknown);
 
     private string GetWindowsTargetName(string key) => $"{_serviceName}/{key}";
 
