@@ -532,10 +532,10 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
 
             if (result.ExitCode != 0)
             {
-                if (result.StdErr.Contains("No such secret"))
+                if (IsNotFound(result.ExitCode, result.StdErr))
                 {
                     return SecretOperationResult<Secret>.Fail(
-                        $"Secret '{key}' not found.",
+                        $"Secret '{key}' not found, or the keyring is locked.",
                         SecretOperationErrorKind.NotFound);
                 }
 
@@ -613,10 +613,9 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
     {
         try
         {
-            // Just try to run secret-tool to see if it's available
-            var result = await ExecuteSecretToolAsync(["--version"], cancellationToken);
+            var result = await ExecuteSecretToolAsync(["lookup", "service", _serviceName, "key", "__test__"], cancellationToken);
 
-            if (result.ExitCode != 0 && !result.StdOut.Contains("secret-tool"))
+            if (result.ExitCode != 0 && !IsNotFound(result.ExitCode, result.StdErr))
             {
                 return SecretOperationResult.Fail(
                     "secret-tool is not installed or not working properly.",
@@ -632,6 +631,9 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
                 SecretOperationErrorKind.ConnectionFailed);
         }
     }
+
+    // secret-tool exits with 1 and prints nothing for a missing secret, and also when the unlock prompt is dismissed.
+    private static bool IsNotFound(int exitCode, string error) => exitCode == 1 && string.IsNullOrWhiteSpace(error);
 
     private async Task<(int ExitCode, string StdOut, string StdErr)> ExecuteSecretToolAsync(
         string[] arguments, CancellationToken cancellationToken)

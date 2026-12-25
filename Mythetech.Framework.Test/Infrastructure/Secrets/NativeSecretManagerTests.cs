@@ -27,6 +27,42 @@ public class NativeSecretManagerTests
         DecodeArgs(result.Value.ShouldNotBeNull().Value).ShouldBe(["lookup", "service", Service, "key", key]);
     }
 
+    [Fact(DisplayName = "Linux: a secret that isn't there is not found")]
+    public async Task GetSecret_ToolExitsWithoutAnError_IsNotFound()
+    {
+        SkipOnWindows();
+
+        var result = await Manager("/usr/bin/false").GetSecretLinuxCliAsync("key", TestContext.Current.CancellationToken);
+
+        result.ErrorKind.ShouldBe(SecretOperationErrorKind.NotFound);
+    }
+
+    // cat fails with a message, since none of the arguments is a file.
+    [Fact(DisplayName = "Linux: an error from secret-tool is not reported as a missing secret")]
+    public async Task GetSecret_ToolReportsAnError_IsNotNotFound()
+    {
+        SkipOnWindows();
+
+        var result = await Manager("/bin/cat").GetSecretLinuxCliAsync("key", TestContext.Current.CancellationToken);
+
+        result.ErrorKind.ShouldBe(SecretOperationErrorKind.Unknown);
+    }
+
+    [Theory(DisplayName = "Linux: the connection test passes when a lookup can be answered")]
+    [InlineData("/usr/bin/false", true)]
+    [InlineData("/usr/bin/true", true)]
+    [InlineData("/bin/cat", false)]
+    [InlineData("/no/such/secret-tool", false)]
+    public async Task TestConnection_FollowsTheLookup(string tool, bool succeeds)
+    {
+        SkipOnWindows();
+
+        var result = await Manager(tool).TestConnectionLinuxCliAsync(TestContext.Current.CancellationToken);
+
+        result.Success.ShouldBe(succeeds);
+        result.ErrorKind.ShouldBe(succeeds ? null : SecretOperationErrorKind.ConnectionFailed);
+    }
+
     private static NativeSecretManager Manager(string tool) => new(Service) { SecretTool = tool };
 
     private static void SkipOnWindows() =>
