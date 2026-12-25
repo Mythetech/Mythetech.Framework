@@ -9,6 +9,7 @@ namespace Mythetech.Framework.Infrastructure.Secrets;
 public class SecretManagerState : IDisposable
 {
     private readonly List<Secret> _secrets = [];
+    private int _writes;
     private readonly List<ISecretManager> _availableManagers = [];
     private readonly SecretManagerSettings? _settings;
     private readonly ISettingsProvider? _settingsProvider;
@@ -258,9 +259,11 @@ public class SecretManagerState : IDisposable
                 SecretOperationErrorKind.ConnectionFailed);
         }
 
+        var writes = _writes;
         var result = await _currentManager.GetSecretAsync(key);
 
-        if (result.Success && result.Value != null)
+        // A value read before a save finished may be the old one.
+        if (result.Success && result.Value != null && writes == _writes)
         {
             var existingIndex = _secrets.FindIndex(s => s.Key.Equals(result.Value.Key, StringComparison.OrdinalIgnoreCase));
             if (existingIndex >= 0)
@@ -271,6 +274,31 @@ public class SecretManagerState : IDisposable
             {
                 _secrets.Add(result.Value);
             }
+            NotifyStateChanged();
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Save a secret with the current manager, and drop the cached copy so the next read gets the new value
+    /// </summary>
+    public async Task<SecretOperationResult> SetSecretAsync(string key, string value)
+    {
+        if (_currentManager is not ISecretWriter writer)
+        {
+            return SecretOperationResult.Fail(
+                "Current manager does not support writing secrets.",
+                SecretOperationErrorKind.NotSupported);
+        }
+
+        var result = await writer.SetSecretAsync(key, value);
+        if (result.Success)
+        {
+            _writes++;
+            // 1Password takes a name here, but returns a secret under its item's id.
+            _secrets.RemoveAll(s => s.Key.Equals(key, StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(s.Name, key, StringComparison.OrdinalIgnoreCase));
             NotifyStateChanged();
         }
 
