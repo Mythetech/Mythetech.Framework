@@ -28,6 +28,11 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
         _useLinuxCliFallback = useLinuxCliFallback;
     }
 
+    /// <summary>
+    /// The executable the Linux CLI calls start.
+    /// </summary>
+    internal string SecretTool { get; init; } = "secret-tool";
+
     /// <inheritdoc />
     public string Name
     {
@@ -519,11 +524,11 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
 
     #region Linux Implementation (CLI fallback)
 
-    private async Task<SecretOperationResult<Secret>> GetSecretLinuxCliAsync(string key, CancellationToken cancellationToken)
+    internal async Task<SecretOperationResult<Secret>> GetSecretLinuxCliAsync(string key, CancellationToken cancellationToken)
     {
         try
         {
-            var result = await ExecuteSecretToolAsync($"lookup service {_serviceName} key {key}", cancellationToken);
+            var result = await ExecuteSecretToolAsync(["lookup", "service", _serviceName, "key", key], cancellationToken);
 
             if (result.ExitCode != 0)
             {
@@ -560,7 +565,7 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
         {
             // secret-tool store requires input from stdin for the password
             var result = await ExecuteSecretToolWithInputAsync(
-                $"store --label=\"{key}\" service {_serviceName} key {key}",
+                ["store", $"--label={key}", "service", _serviceName, "key", key],
                 value,
                 cancellationToken);
 
@@ -585,7 +590,7 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
     {
         try
         {
-            var result = await ExecuteSecretToolAsync($"clear service {_serviceName} key {key}", cancellationToken);
+            var result = await ExecuteSecretToolAsync(["clear", "service", _serviceName, "key", key], cancellationToken);
 
             if (result.ExitCode != 0)
             {
@@ -604,12 +609,12 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
         }
     }
 
-    private async Task<SecretOperationResult> TestConnectionLinuxCliAsync(CancellationToken cancellationToken)
+    internal async Task<SecretOperationResult> TestConnectionLinuxCliAsync(CancellationToken cancellationToken)
     {
         try
         {
             // Just try to run secret-tool to see if it's available
-            var result = await ExecuteSecretToolAsync("--version", cancellationToken);
+            var result = await ExecuteSecretToolAsync(["--version"], cancellationToken);
 
             if (result.ExitCode != 0 && !result.StdOut.Contains("secret-tool"))
             {
@@ -629,12 +634,10 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
     }
 
     private async Task<(int ExitCode, string StdOut, string StdErr)> ExecuteSecretToolAsync(
-        string arguments, CancellationToken cancellationToken)
+        string[] arguments, CancellationToken cancellationToken)
     {
-        var startInfo = new ProcessStartInfo
+        var startInfo = new ProcessStartInfo(SecretTool, arguments)
         {
-            FileName = "secret-tool",
-            Arguments = arguments,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -653,12 +656,10 @@ public class NativeSecretManager : ISecretManager, ISecretWriter
     }
 
     private async Task<(int ExitCode, string StdOut, string StdErr)> ExecuteSecretToolWithInputAsync(
-        string arguments, string input, CancellationToken cancellationToken)
+        string[] arguments, string input, CancellationToken cancellationToken)
     {
-        var startInfo = new ProcessStartInfo
+        var startInfo = new ProcessStartInfo(SecretTool, arguments)
         {
-            FileName = "secret-tool",
-            Arguments = arguments,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
