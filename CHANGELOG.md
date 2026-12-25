@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.24.4] - 2026-12-24
+
+### Changed
+
+- `Mythetech.Framework.Desktop` moves to `Mythetech.Hermes` and `Mythetech.Hermes.Blazor` 1.5.5, from 1.5.0. See the Hermes changelog for the full list. These change how an existing app behaves:
+  - Windows: a native menu item's shortcut runs the item while the page has the keyboard, and the page no longer receives that key. If a menu item and an `MtKeyBindings` action share a shortcut, only the menu item runs, and `MtKeyBindingRecorder` can't record the shortcut of an enabled item. The page keeps the editing keys, such as Ctrl+C and Ctrl+Z
+  - Windows: F5 and Ctrl+R reload the page only when `DevToolsEnabled` is on. The page still receives the keys
+  - Windows: each app keeps its web storage in a folder of its own, so `localStorage`, IndexedDB and cookies start empty once after the update. The Framework's desktop storage is in files and isn't affected
+  - Windows: an app that calls `HermesWindow.Prewarm()` and registers a custom scheme names the scheme there, such as `HermesWindow.Prewarm("art")`, or registering it throws
+  - macOS: quitting asks the window's `OnCloseRequested` handler, as the close button does. On macOS and Linux, so does `HermesWindow.Close()`. Restarting for an update still asks only `IUpdateRestartGuard`
+
+### Fixed
+
+- Desktop, on Linux: the open and save dialogs show files when they have a filter, as the plugin picker's does. They showed only folders
+- Desktop, on Linux: the page keeps updating while it sends the app many messages
+- Desktop, on Windows: native menu items in submenus can be changed while the app runs, and an item stays disabled or checked when its label changes
+
+### Notes
+
+- Only `Mythetech.Framework.Desktop` moves to `0.24.4`. `Mythetech.Framework` and `Mythetech.Framework.AI.Generator` stay at `0.24.3`, and `Mythetech.Framework.WebAssembly` at `0.24.0`
+- Apps that reference `Mythetech.Hermes` or `Mythetech.Hermes.Blazor` directly must remove those references, or move them to at least 1.5.5. A lower direct version than the one `Mythetech.Framework.Desktop` depends on fails restore with NU1605 (package downgrade)
+
 ## [0.24.3] - 2026-12-24
 
 ### Added
