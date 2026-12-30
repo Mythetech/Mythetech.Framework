@@ -2,6 +2,12 @@
 
 Welcome to the Mythetech.Framework documentation. This framework provides infrastructure for building extensible Blazor applications targeting Desktop (Hermes) and WebAssembly platforms.
 
+## Packages
+
+### [Core](./Core/README.md)
+
+The infrastructure with no Blazor or MudBlazor dependency, for non-UI projects and apps with another UI.
+
 ## Infrastructure
 
 ### [MessageBus](./Infrastructure/MessageBus/README.md)

@@ -2,6 +2,7 @@
 [![Deploy Component Storybook](https://github.com/Mythetech/Mythetech.Framework/actions/workflows/storybook.yml/badge.svg)](https://github.com/Mythetech/Mythetech.Framework/actions/workflows/storybook.yml)
 
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework?label=Core%20Framework&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework/)
+[![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.Core?label=UI-free%20Core&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.Core/)
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.Desktop?label=Desktop&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.Desktop/)
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.WebAssembly?label=WebAssembly&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.WebAssembly/)
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.AI.Generator?label=AI%20Generator&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.AI.Generator/)
@@ -48,7 +49,8 @@ The WebAssembly story book is hosted on github pages here: https://mythetech.git
 
 - `Mythetech.Framework/` - Main component library
   - `Components/` - Custom Blazor components
-  - `Infrastructure/` - Supporting infrastructure code and abstractions
+  - `Infrastructure/` - Infrastructure that needs Blazor or MudBlazor, such as plugins, key bindings and JS guards
+- `Mythetech.Framework.Core/` - Infrastructure with no UI dependency, such as the message bus, settings, shell and MCP
 - `Mythetech.Framework.Desktop/` - Desktop application specific implementations (Hermes host)
 - `Mythetech.Framework.WebAssembly/` - WebAssembly specific implementations
 - `Mythetech.Framework.AI.Generator/` - AI generator integration for LLM-powered features

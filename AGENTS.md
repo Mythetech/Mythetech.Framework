@@ -276,6 +276,7 @@ MudBlazor utilities and base classes are available for use in this framework.
 ### Project Structure
 
 - **Mythetech.Framework** - Core component library with UI components and infrastructure
+- **Mythetech.Framework.Core** - Infrastructure with no Blazor or MudBlazor dependency (message bus, settings, shell, MCP)
 - **Mythetech.Framework.Desktop** - Desktop-specific implementations (Hermes, LiteDB)
 - **Mythetech.Framework.WebAssembly** - Browser-specific implementations
 - **Mythetech.Framework.Storybook** - Component documentation with BlazingStory
