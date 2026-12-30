@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.25.0] - 2026-12-30
+
+### Added
+
+- `Mythetech.Framework.Core`, a package with the infrastructure that doesn't depend on Blazor or MudBlazor: the message bus, settings, feature flags, secrets, shell, files, MCP, initialization, smoke checks, queues, variables and telemetry. A class library or an app with another UI can reference it alone. `Mythetech.Framework` depends on it, so a Blazor app doesn't add a reference
+- `AddSettingsCore()` adds settings without the Blazor editors, for apps that reference only Core
+- `ShowNotification(message, severity)` asks for a notification without a MudBlazor type, so State classes can publish it. `SnackbarCommandProvider` shows it the same way as `AddNotification`, which still works
+
+### Changed
+
+- The types that moved keep their namespaces, and `Mythetech.Framework` forwards to them, so plugins and libraries that are already compiled keep working. Apps need no source changes, only a rebuild
+- `AddSettingsFramework()` and `RegisterCustomSettingsEditor()` are in `SettingsEditorRegistrationExtensions`, and `AddPluginConsumerFilter()` is in `PluginConsumerFilterExtensions`. Calls written as extension methods compile as before
+
+### Notes
+
+- `Mythetech.Framework`, `Mythetech.Framework.Core`, `Mythetech.Framework.Desktop` and `Mythetech.Framework.WebAssembly` are all `0.25.0`. `Mythetech.Framework.AI.Generator` stays at `0.24.3`
+
 ## [0.24.4] - 2026-12-24
 
 ### Changed
