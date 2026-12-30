@@ -2,7 +2,7 @@
 @using Mythetech.Framework.Infrastructure.Commands
 @using Mythetech.Framework.Infrastructure.MessageBus
 @using Mythetech.Framework.Components.Snackbar
-@inherits ComponentConsumer<AddNotification>
+@inherits ComponentConsumer<AddNotification, ShowNotification>
 
 @code {
     [Inject]
@@ -13,4 +13,19 @@
         Snackbar.AddMythetechNotification(message.Message, message.Severity);
         return Task.CompletedTask;
     }
+
+    protected override Task Consume(ShowNotification message, CancellationToken cancellationToken)
+    {
+        Snackbar.AddMythetechNotification(message.Message, ToMudSeverity(message.Severity));
+        return Task.CompletedTask;
+    }
+
+    private static Severity ToMudSeverity(NotificationSeverity severity) => severity switch
+    {
+        NotificationSeverity.Info => Severity.Info,
+        NotificationSeverity.Success => Severity.Success,
+        NotificationSeverity.Warning => Severity.Warning,
+        NotificationSeverity.Error => Severity.Error,
+        _ => Severity.Normal
+    };
 }
