@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Mythetech.Framework.Infrastructure.Initialization;
-using Mythetech.Framework.Infrastructure.Plugins;
 using Mythetech.Framework.Infrastructure.Settings;
 
 namespace Mythetech.Framework.Infrastructure.Smoke;
@@ -25,7 +24,7 @@ internal sealed class FrameworkSmokeChecks
         if (registered.IsService(typeof(ISettingsStorage)))
             yield return new SettingsStorageSmokeCheck(scopedServices.GetRequiredService<ISettingsStorage>());
 
-        if (registered.IsService(typeof(PluginState)))
-            yield return new PluginLoadingSmokeCheck(scopedServices.GetRequiredService<PluginState>());
+        foreach (var check in scopedServices.GetServices<IFrameworkSmokeCheck>())
+            yield return check;
     }
 }

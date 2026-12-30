@@ -115,7 +115,7 @@ namespace Mythetech.Framework.Test.Infrastructure.MessageBus
         {
             var services = new ServiceCollection();
 
-            services.RegisterConsumers(typeof(IMessageBus).Assembly);
+            services.RegisterConsumers(typeof(PluginSettingsConsumer).Assembly);
 
             var serviceProvider = services.BuildServiceProvider();
             serviceProvider.GetService<PluginSettingsConsumer>().ShouldBeNull();

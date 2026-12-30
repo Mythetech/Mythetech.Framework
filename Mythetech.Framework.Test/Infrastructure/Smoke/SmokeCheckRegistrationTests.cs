@@ -72,7 +72,7 @@ public class SmokeCheckRegistrationTests
             .ShouldBe(["framework/initialization"]);
         GeneralCheckNames(BuildProvider(s => s.AddSingleton(Substitute.For<ISettingsStorage>())))
             .ShouldBe(["framework/storage"]);
-        GeneralCheckNames(BuildProvider(s => s.AddSingleton(new PluginState())))
+        GeneralCheckNames(BuildProvider(s => s.AddPluginFramework()))
             .ShouldBe(["framework/plugins"]);
     }
 

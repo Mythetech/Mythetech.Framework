@@ -41,6 +41,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\Mythetech.Framework.Core\Mythetech.Framework.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
       <PackageReference Include="MudBlazor" Version="9.14.0" />
     </ItemGroup>
 

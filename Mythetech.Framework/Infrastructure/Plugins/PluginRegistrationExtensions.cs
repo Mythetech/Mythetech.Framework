@@ -10,6 +10,7 @@ using Mythetech.Framework.Infrastructure.Plugins.Installation;
 using Mythetech.Framework.Infrastructure.Plugins.Local;
 using Mythetech.Framework.Infrastructure.Settings;
 using Mythetech.Framework.Infrastructure.Settings.Events;
+using Mythetech.Framework.Infrastructure.Smoke;
 
 namespace Mythetech.Framework.Infrastructure.Plugins;
 
@@ -46,6 +47,7 @@ public static class PluginRegistrationExtensions
         services.AddSingleton<PluginLoader>();
         services.AddSingleton<PluginStateStore>();
         services.AddSingleton<PluginMenuItemInvoker>();
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IFrameworkSmokeCheck, PluginLoadingSmokeCheck>());
         
         services.TryAddScoped<IPluginAssetLoader, JsPluginAssetLoader>();
         services.TryAddScoped<PluginModuleInterop>();

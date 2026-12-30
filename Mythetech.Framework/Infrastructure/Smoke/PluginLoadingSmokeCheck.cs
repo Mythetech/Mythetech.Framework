@@ -7,7 +7,7 @@ namespace Mythetech.Framework.Infrastructure.Smoke;
 /// the check waits for it within its timeout. Individual plugin load failures are logged as errors, which
 /// the smoke run already treats as a failure.
 /// </summary>
-internal sealed class PluginLoadingSmokeCheck(PluginState pluginState) : ISmokeCheck
+internal sealed class PluginLoadingSmokeCheck(PluginState pluginState) : IFrameworkSmokeCheck
 {
     // Polled rather than awaited through the message bus: a Framework type implementing IConsumer<T> would
     // be picked up by every app's assembly-scanned bus registration.

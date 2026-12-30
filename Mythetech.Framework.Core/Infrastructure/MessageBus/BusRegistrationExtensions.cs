@@ -1,6 +1,5 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
-using Mythetech.Framework.Infrastructure.Plugins;
 
 namespace Mythetech.Framework.Infrastructure.MessageBus;
 
@@ -56,15 +55,6 @@ public static class BusRegistrationExtensions
     public static IServiceCollection AddMessageLogging(this IServiceCollection services)
     {
         return services.AddMessagePipe<MessageLoggingPipe>();
-    }
-    
-    /// <summary>
-    /// Add a filter that prevents consumers from disabled plugins from receiving messages.
-    /// Requires AddPluginFramework() to be called first.
-    /// </summary>
-    public static IServiceCollection AddPluginConsumerFilter(this IServiceCollection services)
-    {
-        return services.AddConsumerFilter<DisabledPluginConsumerFilter>();
     }
     
     #endregion
