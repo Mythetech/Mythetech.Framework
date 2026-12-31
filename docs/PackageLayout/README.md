@@ -1,18 +1,18 @@
-# Core
+# Packages
 
-`Mythetech.Framework.Core` holds the Framework's infrastructure that doesn't depend on Blazor or MudBlazor. Its types use the same namespaces as the rest of the Framework, such as `Mythetech.Framework.Infrastructure.MessageBus`.
+`Mythetech.Framework` holds the infrastructure that doesn't depend on Blazor or MudBlazor. `Mythetech.Framework.Components` depends on it and adds the Blazor UI. Both use the same namespaces, such as `Mythetech.Framework.Infrastructure.MessageBus`.
 
 ## Which package to reference
 
 | Project | Reference |
 |---------|-----------|
-| A Blazor app or component library | `Mythetech.Framework`, which brings in Core |
-| A class library with no UI, such as an app's `*.Core` project | `Mythetech.Framework.Core` |
-| An app with a UI other than Blazor | `Mythetech.Framework.Core` |
+| A Blazor app, component library or plugin | `Mythetech.Framework.Components`, which brings in `Mythetech.Framework` |
+| A class library with no UI, such as an app's `*.Core` project | `Mythetech.Framework` |
+| An app with a UI other than Blazor | `Mythetech.Framework` |
 
-## What it contains
+## What they contain
 
-| In Core | In `Mythetech.Framework` |
+| In `Mythetech.Framework` | In `Mythetech.Framework.Components` |
 |---------|--------------------------|
 | Message bus | `ComponentConsumer<T>` |
 | Settings, storage and `AddSettingsCore()` | Settings editors and `AddSettingsFramework()` |
@@ -21,7 +21,9 @@
 | MCP server and tools | MCP dialog and menu |
 | Secrets, shell, files, queues, variables, initialization, smoke checks, telemetry | Plugins, key bindings, JS guards |
 
-Core defines interfaces such as `IShellExecutor`, `ISettingsStorage` and `ISecretManager`. Their desktop and browser implementations are in `Mythetech.Framework.Desktop` and `Mythetech.Framework.WebAssembly`, which depend on Blazor.
+`Mythetech.Framework` defines interfaces such as `IShellExecutor`, `ISettingsStorage` and `ISecretManager`. Their desktop and browser implementations are in `Mythetech.Framework.Desktop` and `Mythetech.Framework.WebAssembly`, which depend on Blazor.
+
+The CSS and JS in Components are served from `_content/Mythetech.Framework/`, such as `_content/Mythetech.Framework/mythetech.css`.
 
 ## Setup without Blazor
 

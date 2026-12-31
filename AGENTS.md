@@ -125,7 +125,7 @@ When subscribing to C# events (like `StateChanged`) from components:
 
 When adding new components to the framework:
 
-1. **Create the component** in `Mythetech.Framework/Components/[ComponentName]/`
+1. **Create the component** in `Mythetech.Framework.Components/Components/[ComponentName]/`
 2. **Add a storybook** in `Mythetech.Framework.Storybook/Stories/[ComponentName].stories.razor`
    - Storybooks help visually test components in isolation
    - Include multiple stories showing different states and configurations
@@ -275,8 +275,8 @@ MudBlazor utilities and base classes are available for use in this framework.
 
 ### Project Structure
 
-- **Mythetech.Framework** - Core component library with UI components and infrastructure
-- **Mythetech.Framework.Core** - Infrastructure with no Blazor or MudBlazor dependency (message bus, settings, shell, MCP)
+- **Mythetech.Framework** - Infrastructure with no Blazor or MudBlazor dependency (message bus, settings, shell, MCP)
+- **Mythetech.Framework.Components** - Blazor component library, plus the infrastructure that needs Blazor or MudBlazor (plugins, key bindings)
 - **Mythetech.Framework.Desktop** - Desktop-specific implementations (Hermes, LiteDB)
 - **Mythetech.Framework.WebAssembly** - Browser-specific implementations
 - **Mythetech.Framework.Storybook** - Component documentation with BlazingStory

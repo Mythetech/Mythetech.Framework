@@ -4,18 +4,20 @@
 
 ### Added
 
-- `Mythetech.Framework.Core`, a package with the infrastructure that doesn't depend on Blazor or MudBlazor: the message bus, settings, feature flags, secrets, shell, files, MCP, initialization, smoke checks, queues, variables and telemetry. A class library or an app with another UI can reference it alone. `Mythetech.Framework` depends on it, so a Blazor app doesn't add a reference
-- `AddSettingsCore()` adds settings without the Blazor editors, for apps that reference only Core
+- `Mythetech.Framework.Components`, a package with everything that needs Blazor or MudBlazor: the components, dialogs, settings editors, key bindings, plugins, CSS and JS. It depends on `Mythetech.Framework`
+- `AddSettingsCore()` adds settings without the Blazor editors, for apps that reference only `Mythetech.Framework`
 - `ShowNotification(message, severity)` asks for a notification without a MudBlazor type, so State classes can publish it. `SnackbarCommandProvider` shows it the same way as `AddNotification`, which still works
 
 ### Changed
 
-- The types that moved keep their namespaces, and `Mythetech.Framework` forwards to them, so plugins and libraries that are already compiled keep working. Apps need no source changes, only a rebuild
+- **Breaking:** `Mythetech.Framework` no longer contains components or references Blazor or MudBlazor. It keeps the message bus, settings, feature flags, secrets, shell, files, MCP, initialization, smoke checks, queues, variables and telemetry, so a class library or an app with another UI can use it. To update:
+  - A project that uses the components references `Mythetech.Framework.Components` instead. `Mythetech.Framework.Desktop` and `Mythetech.Framework.WebAssembly` bring it in too. Namespaces and `_content/Mythetech.Framework/` paths are the same, so source and HTML don't change
+  - Plugins, and libraries that use the components, must be rebuilt against `Mythetech.Framework.Components`. An app can't load a plugin compiled against an earlier version
 - `AddSettingsFramework()` and `RegisterCustomSettingsEditor()` are in `SettingsEditorRegistrationExtensions`, and `AddPluginConsumerFilter()` is in `PluginConsumerFilterExtensions`. Calls written as extension methods compile as before
 
 ### Notes
 
-- `Mythetech.Framework`, `Mythetech.Framework.Core`, `Mythetech.Framework.Desktop` and `Mythetech.Framework.WebAssembly` are all `0.25.0`. `Mythetech.Framework.AI.Generator` stays at `0.24.3`
+- `Mythetech.Framework`, `Mythetech.Framework.Components`, `Mythetech.Framework.Desktop` and `Mythetech.Framework.WebAssembly` are all `0.25.0`. `Mythetech.Framework.AI.Generator` stays at `0.24.3`
 
 ## [0.24.4] - 2026-12-24
 

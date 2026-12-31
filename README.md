@@ -1,8 +1,8 @@
 [![PR Tests](https://github.com/Mythetech/Mythetech.Framework/actions/workflows/pr.yml/badge.svg)](https://github.com/Mythetech/Mythetech.Framework/actions/workflows/pr.yml)
 [![Deploy Component Storybook](https://github.com/Mythetech/Mythetech.Framework/actions/workflows/storybook.yml/badge.svg)](https://github.com/Mythetech/Mythetech.Framework/actions/workflows/storybook.yml)
 
-[![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework?label=Core%20Framework&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework/)
-[![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.Core?label=UI-free%20Core&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.Core/)
+[![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework?label=Framework&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework/)
+[![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.Components?label=Components&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.Components/)
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.Desktop?label=Desktop&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.Desktop/)
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.WebAssembly?label=WebAssembly&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.WebAssembly/)
 [![NuGet Version](https://img.shields.io/nuget/v/Mythetech.Framework.AI.Generator?label=AI%20Generator&color=%232d2d2d)](https://www.nuget.org/packages/Mythetech.Framework.AI.Generator/)
@@ -47,10 +47,10 @@ The WebAssembly story book is hosted on github pages here: https://mythetech.git
 
 ## Project Structure
 
-- `Mythetech.Framework/` - Main component library
+- `Mythetech.Framework/` - Infrastructure with no UI dependency, such as the message bus, settings, shell and MCP
+- `Mythetech.Framework.Components/` - Blazor component library
   - `Components/` - Custom Blazor components
   - `Infrastructure/` - Infrastructure that needs Blazor or MudBlazor, such as plugins, key bindings and JS guards
-- `Mythetech.Framework.Core/` - Infrastructure with no UI dependency, such as the message bus, settings, shell and MCP
 - `Mythetech.Framework.Desktop/` - Desktop application specific implementations (Hermes host)
 - `Mythetech.Framework.WebAssembly/` - WebAssembly specific implementations
 - `Mythetech.Framework.AI.Generator/` - AI generator integration for LLM-powered features
@@ -76,7 +76,7 @@ dotnet build
 
 To use these components in your Blazor application:
 
-1. Add a reference to the `Mythetech.Framework` project
+1. Add a reference to the `Mythetech.Framework.Components` project
 2. Add the following to your `_Imports.razor`:
 
 ```razor

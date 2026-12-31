@@ -16,7 +16,7 @@ await app.Services.UsePluginsAsync("plugins");
 2. Picks the folders to load: the newest `install-*` folder that holds a DLL for each plugin, each plugin folder that holds DLLs directly, and the directory itself when it holds loose DLLs
 3. Creates a new `PluginLoadContext` for each folder, resolving through the plugin's `.deps.json` when the folder has one beside its DLL
 4. Loads the folder's DLLs into that context, except assemblies the host provides, which come from the host
-5. Identifies assemblies that reference `Mythetech.Framework` and implement `IPluginManifest`
+5. Identifies assemblies that reference `Mythetech.Framework.Components` and implement `IPluginManifest`
 6. Loads manifest and discovers component types
 7. Registers with `PluginState`
 

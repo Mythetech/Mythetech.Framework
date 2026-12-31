@@ -25,7 +25,7 @@ MyPlugin/
 
   <ItemGroup>
     <PackageReference Include="MudBlazor" Version="..." />
-    <ProjectReference Include="..\..\Mythetech.Framework\Mythetech.Framework.csproj" />
+    <ProjectReference Include="..\..\Mythetech.Framework.Components\Mythetech.Framework.Components.csproj" />
   </ItemGroup>
 </Project>
 ```
@@ -73,7 +73,7 @@ public class MyPluginManifest : IPluginManifest
 | `Description` | Yes | Brief description |
 | `Icon` | No | MudBlazor icon path |
 | `ProjectUrl` | No | Link to project/documentation |
-| `MinimumFrameworkVersion` | No | Ignored. The host reads the Mythetech.Framework version the plugin references |
+| `MinimumFrameworkVersion` | No | Ignored. The host reads the Mythetech.Framework.Components version the plugin references |
 | `SupportedPlatforms` | No | Array of supported platforms (null = all) |
 | `Assets` | No | CSS/JS assets to load |
 | `IsDevPlugin` | No | Only show in dev mode |

@@ -4,9 +4,9 @@ Welcome to the Mythetech.Framework documentation. This framework provides infras
 
 ## Packages
 
-### [Core](./Core/README.md)
+### [Framework and Components](./PackageLayout/README.md)
 
-The infrastructure with no Blazor or MudBlazor dependency, for non-UI projects and apps with another UI.
+`Mythetech.Framework` has no Blazor or MudBlazor dependency. `Mythetech.Framework.Components` adds the Blazor UI.
 
 ## Infrastructure
 
