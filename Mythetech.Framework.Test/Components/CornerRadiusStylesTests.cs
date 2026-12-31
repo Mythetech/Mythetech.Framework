@@ -39,5 +39,5 @@ public partial class CornerRadiusStylesTests
         radii.ShouldAllBe(radius => radius == "inherit" || radius.Contains("var(--mud-default-borderradius)"));
     }
 
-    private static string Read(string path) => File.ReadAllText(Path.Combine(SourceTree.Root, "Mythetech.Framework", path));
+    private static string Read(string path) => File.ReadAllText(Path.Combine(SourceTree.Root, "Mythetech.Framework.Components", path));
 }

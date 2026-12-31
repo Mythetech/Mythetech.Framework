@@ -13,23 +13,31 @@ using Shouldly;
 
 namespace Mythetech.Framework.Test.Infrastructure;
 
-public class CoreAssemblyTests
+public class PackageBoundaryTests
 {
-    private static readonly Assembly Core = typeof(IMessageBus).Assembly;
-    private static readonly Assembly Framework = typeof(MtButton).Assembly;
+    private static readonly Assembly Framework = typeof(IMessageBus).Assembly;
+    private static readonly Assembly Components = typeof(MtButton).Assembly;
 
-    [Fact(DisplayName = "Core references no UI library")]
-    public void Core_ReferencesNoUiLibrary()
+    [Fact(DisplayName = "Infrastructure is in Mythetech.Framework and UI is in Mythetech.Framework.Components")]
+    public void Packages_AreNamedForWhatTheyHold()
     {
-        var uiReferences = Core.GetReferencedAssemblies()
+        Framework.GetName().Name.ShouldBe("Mythetech.Framework");
+        Components.GetName().Name.ShouldBe("Mythetech.Framework.Components");
+        typeof(PluginLoader).Assembly.ShouldBe(Components);
+    }
+
+    [Fact(DisplayName = "Mythetech.Framework references no UI library")]
+    public void Framework_ReferencesNoUiLibrary()
+    {
+        var uiReferences = Framework.GetReferencedAssemblies()
             .Select(reference => reference.Name!)
             .Where(name => name.StartsWith("MudBlazor") || name.StartsWith("Microsoft.AspNetCore") || name == "Microsoft.JSInterop");
 
         uiReferences.ShouldBeEmpty();
     }
 
-    // Plugins and libraries built before a type moved to Core still look for it in Mythetech.Framework.
-    [Theory(DisplayName = "A type that moved to Core still resolves by its Mythetech.Framework name")]
+    // Compiled libraries with no UI look for these in Mythetech.Framework.
+    [Theory(DisplayName = "An infrastructure type resolves by its Mythetech.Framework name")]
     [InlineData("Mythetech.Framework.MythetechFrameworkIcons")]
     [InlineData("Mythetech.Framework.Components.FeatureFlags.FeatureFlagStateProvider")]
     [InlineData("Mythetech.Framework.Infrastructure.ILinkOpenService")]
@@ -45,30 +53,30 @@ public class CoreAssemblyTests
     [InlineData("Mythetech.Framework.Infrastructure.Settings.Events.SettingsModelChanged`1")]
     [InlineData("Mythetech.Framework.Infrastructure.Shell.IShellExecutor")]
     [InlineData("Mythetech.Framework.Infrastructure.Smoke.ISmokeCheck")]
-    public void MovedType_ResolvesByItsFrameworkName(string typeName)
+    public void InfrastructureType_ResolvesByItsFrameworkName(string typeName)
     {
         var type = Type.GetType($"{typeName}, Mythetech.Framework");
 
-        type.ShouldNotBeNull().Assembly.ShouldBe(Core);
+        type.ShouldNotBeNull().Assembly.ShouldBe(Framework);
     }
 
     // Apps pass typeof(IConsumer<>).Assembly to mean all of the Framework's consumers.
-    [Fact(DisplayName = "Every Framework consumer the bus scan registers is in Core")]
-    public void ScannedConsumers_AreAllInCore()
+    [Fact(DisplayName = "Every consumer the bus scan registers is in Mythetech.Framework, not Components")]
+    public void ScannedConsumers_AreAllInFramework()
     {
-        BusAssemblyScan.Get(Core).Consumers.ShouldNotBeEmpty();
-        BusAssemblyScan.Get(Framework).Consumers.ShouldBeEmpty();
-        BusAssemblyScan.Get(Framework).QueryHandlers.ShouldBeEmpty();
+        BusAssemblyScan.Get(Framework).Consumers.ShouldNotBeEmpty();
+        BusAssemblyScan.Get(Components).Consumers.ShouldBeEmpty();
+        BusAssemblyScan.Get(Components).QueryHandlers.ShouldBeEmpty();
     }
 
     // Apps pass typeof(SettingsBase).Assembly to mean all of the Framework's settings.
     [Fact(DisplayName = "Scanning the SettingsBase assembly finds every Framework settings section")]
-    public void ScannedSettings_AreAllInCore()
+    public void ScannedSettings_AreAllInFramework()
     {
         DiscoveredSettings(typeof(SettingsBase).Assembly).ShouldBe(
             [typeof(McpSettings), typeof(PluginSettings), typeof(PrivacySettings), typeof(SecretManagerSettings)],
             ignoreOrder: true);
-        DiscoveredSettings(Framework).ShouldBeEmpty();
+        DiscoveredSettings(Components).ShouldBeEmpty();
     }
 
     private static List<Type> DiscoveredSettings(Assembly assembly)

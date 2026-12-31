@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-// Refreshes the Material Symbols Rounded font embedded in Mythetech.Framework.
+// Refreshes the Material Symbols Rounded font embedded in Mythetech.Framework.Components.
 //
 // Google only serves the woff2 build to browser-like clients, so the CSS is
 // requested with a desktop Chrome user agent. The font file is downloaded over
@@ -15,7 +15,7 @@ const string UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleW
 
 var scriptDirectory = AppContext.GetData("EntryPointFileDirectoryPath") as string
     ?? throw new InvalidOperationException("Run this file with dotnet directly; it finds the repository from its own path.");
-var webRoot = Path.GetFullPath(Path.Combine(scriptDirectory, "..", "Mythetech.Framework", "wwwroot"));
+var webRoot = Path.GetFullPath(Path.Combine(scriptDirectory, "..", "Mythetech.Framework.Components", "wwwroot"));
 var cssFile = Path.Combine(webRoot, "mythetech.css");
 var fontFile = Path.Combine(webRoot, "fonts", "material-symbols-rounded.woff2");
 

@@ -43,9 +43,9 @@ internal static class BusAssemblyScan
 
     // Only the Framework's own plugin handlers, which the plugin framework registers itself.
     private static bool IsPluginHandler(Type type)
-        => type.Namespace?.Contains(".Infrastructure.Plugins") == true && type.Assembly.GetName().Name == "Mythetech.Framework";
+        => type.Namespace?.Contains(".Infrastructure.Plugins") == true && type.Assembly.GetName().Name == "Mythetech.Framework.Components";
 
-    // Matched by name because Core doesn't reference Blazor. Components subscribe themselves once rendered.
+    // Matched by name because this package doesn't reference Blazor. Components subscribe themselves once rendered.
     private static bool IsBlazorComponent(Type type)
     {
         for (var current = type.BaseType; current is not null; current = current.BaseType)

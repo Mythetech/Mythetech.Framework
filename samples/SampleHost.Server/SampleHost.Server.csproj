@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Mythetech.Framework\Mythetech.Framework.csproj" />
+        <ProjectReference Include="..\..\Mythetech.Framework.Components\Mythetech.Framework.Components.csproj" />
         <ProjectReference Include="..\SampleHost.Shared\SampleHost.Shared.csproj" />
         <ProjectReference Include="..\SamplePlugin\SamplePlugin.csproj" />
     </ItemGroup>

@@ -21,7 +21,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Mythetech.Framework\Mythetech.Framework.csproj" />
+      <ProjectReference Include="..\Mythetech.Framework.Components\Mythetech.Framework.Components.csproj" />
       <PackageReference Include="SqliteWasmBlazor" Version="0.8.5-pre" />
       <!-- SqliteWasmBlazor pulls a MessagePack (3.1.4 in 0.8.5-pre, 3.1.8 in 0.9.4-pre)
            with security advisories that 3.1.12 patches, so it is pinned directly. -->

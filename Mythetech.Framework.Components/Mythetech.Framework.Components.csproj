@@ -1,0 +1,82 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <!-- Namespaces and asset paths leave out this package's name, so apps keep the ones they use. -->
+        <RootNamespace>Mythetech.Framework</RootNamespace>
+        <StaticWebAssetBasePath>_content/Mythetech.Framework</StaticWebAssetBasePath>
+        <Company>Mythetech</Company>
+        <GenerateDocumentationFile>True</GenerateDocumentationFile>
+        <PackageId>Mythetech.Framework.Components</PackageId>
+        <VersionPrefix>0.25.0</VersionPrefix>
+        <Authors>Mythetech</Authors>
+        <Description>Blazor component library for Mythetech applications, built on MudBlazor</Description>
+        <PackageTags>blazor;components;ui;framework;cross-platform;desktop;webassembly;hermes</PackageTags>
+        <Copyright>Copyright (c) 2026 Mythetech</Copyright>
+        <PackageReleaseNotes>See CHANGELOG.md for release notes</PackageReleaseNotes>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <RepositoryUrl>https://github.com/mythetech/Mythetech.Framework</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/mythetech/Mythetech.Framework</PackageProjectUrl>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageIcon>icon.png</PackageIcon>
+        <StaticWebAssetsEnabled>true</StaticWebAssetsEnabled>
+        <AttachWeakETagToCompressedAssetsDuringDevelopment>true</AttachWeakETagToCompressedAssetsDuringDevelopment>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <InternalsVisibleTo Include="Mythetech.Framework.Test" />
+      <InternalsVisibleTo Include="Mythetech.Framework.Desktop" />
+      <InternalsVisibleTo Include="Mythetech.Framework.WebAssembly" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <SupportedPlatform Include="browser" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="wwwroot/*" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Mythetech.Framework\Mythetech.Framework.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="MudBlazor" Version="9.14.0" />
+    </ItemGroup>
+
+    <!-- Each target framework takes its Microsoft packages from its own .NET major. -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+      <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.13" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.13" />
+      <!-- MudBlazor brings in an older version that has CVE-2026-136568. -->
+      <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+      <PackageReference Include="Microsoft.AspNetCore.Components" Version="11.0.0" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Include="..\README.md" Pack="true" PackagePath="\"/>
+      <None Include="..\icon.png" Pack="true" PackagePath="\"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <UpToDateCheckInput Remove="Components\Guards\DesktopOnly.razor" />
+      <UpToDateCheckInput Remove="Components\Guards\WebAssemblyOnly.razor" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <AdditionalFiles Include="Infrastructure\Guards\DesktopOnly.razor" />
+      <AdditionalFiles Include="Infrastructure\Guards\WebAssemblyOnly.razor" />
+    </ItemGroup>
+
+</Project>

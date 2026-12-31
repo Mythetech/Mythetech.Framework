@@ -14,7 +14,7 @@ public partial class DynamicSettingControlStylesTests
     [Fact]
     public void Rules_for_classes_an_editor_renders_reach_through_the_editor_component()
     {
-        var settingsDirectory = Path.Combine(SourceTree.Root, "Mythetech.Framework", "Components", "Settings");
+        var settingsDirectory = Path.Combine(SourceTree.Root, "Mythetech.Framework.Components", "Components", "Settings");
         var editorClasses = Directory.EnumerateFiles(Path.Combine(settingsDirectory, "Editors"), "*.razor")
             .SelectMany(file => EditorClass().Matches(File.ReadAllText(file)).Select(m => m.Groups[1].Value))
             .ToHashSet();

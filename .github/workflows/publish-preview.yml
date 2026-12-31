@@ -31,8 +31,8 @@ jobs:
 
       - name: Build and Pack Preview
         run: |
-          dotnet pack Mythetech.Framework.Core/Mythetech.Framework.Core.csproj -c Release --no-restore -o ./nupkgs --version-suffix "preview.${{ github.run_number }}"
           dotnet pack Mythetech.Framework/Mythetech.Framework.csproj -c Release --no-restore -o ./nupkgs --version-suffix "preview.${{ github.run_number }}"
+          dotnet pack Mythetech.Framework.Components/Mythetech.Framework.Components.csproj -c Release --no-restore -o ./nupkgs --version-suffix "preview.${{ github.run_number }}"
           dotnet pack Mythetech.Framework.WebAssembly/Mythetech.Framework.WebAssembly.csproj -c Release --no-restore -o ./nupkgs --version-suffix "preview.${{ github.run_number }}"
           dotnet pack Mythetech.Framework.Desktop/Mythetech.Framework.Desktop.csproj -c Release --no-restore -o ./nupkgs --version-suffix "preview.${{ github.run_number }}"
           dotnet pack Mythetech.Framework.AI.Generator/Mythetech.Framework.AI.Generator.csproj -c Release --no-restore -o ./nupkgs --version-suffix "preview.${{ github.run_number }}"

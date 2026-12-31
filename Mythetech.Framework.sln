@@ -28,7 +28,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mythetech.Framework.Benchma
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mythetech.Framework.Test.EchoArgs", "Mythetech.Framework.Test.EchoArgs\Mythetech.Framework.Test.EchoArgs.csproj", "{75FA6A61-0F7C-4A2A-860B-EBD4B904336D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mythetech.Framework.Core", "Mythetech.Framework.Core\Mythetech.Framework.Core.csproj", "{9444EA81-44FC-4C84-BCF5-652378961F30}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mythetech.Framework.Components", "Mythetech.Framework.Components\Mythetech.Framework.Components.csproj", "{9444EA81-44FC-4C84-BCF5-652378961F30}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
